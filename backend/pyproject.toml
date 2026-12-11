@@ -1,0 +1,32 @@
+[project]
+name = "money-tracker-backend"
+version = "0.1.0"
+description = "Aggregates personal investment statements into a SQLite database"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.28.1",
+    "pdfplumber>=0.11.4",
+    "pydantic-settings>=2.12.0",
+    "sqlmodel>=0.0.27",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "pytest-cov==4.1.0",
+    "ruff==0.17.3",
+]
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = [
+    "--cov=money_tracker_backend",
+    "--cov-report=term-missing",
+    "--strict-markers",
+    "--strict-config",
+    "-v",
+]

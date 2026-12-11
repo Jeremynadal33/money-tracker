@@ -1,0 +1,12 @@
+# Personal financial documents and databases: never commit
+data/
+*.db
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.env
+
+*.egg-info/
