@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 _MONTHS = {
@@ -32,6 +32,14 @@ def parse_french_date(text: str) -> date:
     except KeyError:
         raise ValueError(f"Unknown French month: {month_name!r}") from None
     return date(int(year), month, int(day))
+
+
+def parse_slash_date(text: str) -> date:
+    """Parse '30/04/2024'."""
+    try:
+        return datetime.strptime(text.strip(), "%d/%m/%Y").date()
+    except ValueError:
+        raise ValueError(f"Not a dd/mm/yyyy date: {text!r}") from None
 
 
 def parse_french_decimal(text: str) -> Decimal:

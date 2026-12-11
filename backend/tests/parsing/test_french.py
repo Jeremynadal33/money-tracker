@@ -7,6 +7,7 @@ from money_tracker_backend.parsing.french import (
     parse_euro_cents,
     parse_french_date,
     parse_french_decimal,
+    parse_slash_date,
 )
 
 
@@ -63,3 +64,12 @@ def test_parse_euro_cents(text: str, expected: int) -> None:
 def test_parse_euro_cents_rejects_sub_cent() -> None:
     with pytest.raises(ValueError):
         parse_euro_cents("1,005 €")
+
+
+def test_parse_slash_date() -> None:
+    assert parse_slash_date("02/04/2024") == date(2024, 4, 2)
+
+
+def test_parse_slash_date_rejects_invalid() -> None:
+    with pytest.raises(ValueError, match="dd/mm/yyyy"):
+        parse_slash_date("2024-04-02")

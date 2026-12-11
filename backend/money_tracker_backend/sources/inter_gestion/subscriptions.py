@@ -3,8 +3,10 @@
 import html
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal, InvalidOperation
+
+from money_tracker_backend.parsing.french import parse_slash_date
 
 _PANEL_RE = re.compile(r"<panel-head>(?P<title>.*?)</panel-head>", re.DOTALL)
 _ROW_RE = re.compile(
@@ -56,8 +58,8 @@ def parse_subscriptions_page(page: str) -> list[SubscriptionLine]:
                 scheduled_savings=savings,
                 invested_cents=_dot_decimal_cents(invested),
                 shares=_dot_decimal(shares),
-                subscription_date=_slash_date(subscribed),
-                enjoyment_date=_slash_date(enjoyment) if enjoyment else None,
+                subscription_date=parse_slash_date(subscribed),
+                enjoyment_date=parse_slash_date(enjoyment) if enjoyment else None,
                 has_statement='name="generer_releve_situation"' in cells[7],
             )
         )
@@ -83,7 +85,3 @@ def _dot_decimal_cents(text: str) -> int:
     if cents != cents.to_integral_value():
         raise ValueError(f"Amount has sub-cent precision: {text!r}")
     return int(cents)
-
-
-def _slash_date(text: str) -> date:
-    return datetime.strptime(text, "%d/%m/%Y").date()
