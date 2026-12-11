@@ -1,0 +1,52 @@
+[env]
+#! Local secrets (INTER_GESTION_EMAIL, INTER_GESTION_PASSWORD): gitignored, absent by default
+_.file = ".env"
+
+[tools]
+uv = "latest"
+
+[tasks.install]
+description = "Installe les dépendances du backend"
+dir = "backend"
+run = "uv sync --group dev"
+
+[tasks.test]
+description = "Lance les tests du backend"
+depends = ["install"]
+dir = "backend"
+run = "uv run pytest"
+
+[tasks.lint]
+description = "Vérifie le lint et le formatage du backend"
+dir = "backend"
+run = ["uvx ruff@0.17.3 check", "uvx ruff@0.17.3 format --check"]
+
+[tasks.format]
+description = "Corrige le lint et formate le backend"
+dir = "backend"
+run = ["uvx ruff@0.17.3 check --fix", "uvx ruff@0.17.3 format"]
+
+[tasks."bronze:inter-gestion"]
+description = "Génère et télécharge les relevés Inter Gestion dans la couche bronze. Requiert INTER_GESTION_EMAIL et INTER_GESTION_PASSWORD."
+depends = ["install"]
+dir = "backend"
+usage = '''
+arg "[date]" help="Date du relevé (YYYY-MM-DD) ; aujourd'hui si omis"
+'''
+run = "uv run python -m money_tracker_backend.sources.inter_gestion.bronze ${usage_date:-}"
+
+[tasks."silver:inter-gestion"]
+description = "Charge les relevés Inter Gestion de la couche bronze vers silver"
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.inter_gestion.silver"
+
+[tasks."ingest:inter-gestion"]
+description = "Bronze puis silver pour Inter Gestion"
+usage = '''
+arg "[date]" help="Date du relevé (YYYY-MM-DD) ; aujourd'hui si omis"
+'''
+run = [
+    "mise run bronze:inter-gestion ${usage_date:-}",
+    "mise run silver:inter-gestion",
+]
