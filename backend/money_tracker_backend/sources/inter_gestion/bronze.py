@@ -1,21 +1,29 @@
-"""Bronze layer: fetch raw Inter Gestion pages and statements into a new run directory.
+"""Bronze layer: land raw Inter Gestion pages and statements into a new run directory.
 
 Usage: uv run python -m money_tracker_backend.sources.inter_gestion.bronze [YYYY-MM-DD]
 Credentials come from INTER_GESTION_EMAIL and INTER_GESTION_PASSWORD.
 """
 
-import hashlib
-import json
 import logging
 import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import httpx
+from sqlmodel import Session, select
 
 from money_tracker_backend.core.config import settings
-from money_tracker_backend.sources.inter_gestion.client import InterGestionClient
-from money_tracker_backend.sources.inter_gestion.silver import METADATA_SUFFIX, SOURCE
+from money_tracker_backend.core.database import get_engine, init_db
+from money_tracker_backend.models import BronzeChannel, BronzeDocument
+from money_tracker_backend.sources.bronze_store import land_file, sync_bronze_index
+from money_tracker_backend.sources.inter_gestion.client import (
+    EXTRANET_URL,
+    InterGestionClient,
+)
+from money_tracker_backend.sources.inter_gestion.silver import (
+    SOURCE,
+    SUBSCRIPTIONS_PAGE,
+)
 from money_tracker_backend.sources.inter_gestion.subscriptions import (
     parse_subscriptions_page,
 )
@@ -25,21 +33,34 @@ logger = logging.getLogger(__name__)
 
 def fetch_bronze(
     client: InterGestionClient,
+    session: Session,
     bronze_dir: Path,
     statement_date: date,
     now: datetime,
-) -> list[Path]:
-    """Save the subscriptions page and any statement not yet in bronze.
+) -> list[BronzeDocument]:
+    """Land the subscriptions page and any statement not yet in bronze.
 
-    Returns the paths of the newly saved statements.
+    Returns the newly landed statements.
     """
-    source_dir = bronze_dir / SOURCE
-    run_dir = source_dir / now.strftime("%Y-%m-%dT%H%M%SZ")
-    run_dir.mkdir(parents=True)
-    known = {path.name for path in source_dir.glob("**/*.pdf")}
+    known = set(
+        session.exec(
+            select(BronzeDocument.original_filename).where(
+                BronzeDocument.source == SOURCE
+            )
+        )
+    )
 
     page = client.subscriptions_page()
-    _write(run_dir / "souscriptions.html", page.encode(), url=None, now=now)
+    land_file(
+        session,
+        bronze_dir,
+        SOURCE,
+        SUBSCRIPTIONS_PAGE,
+        page.encode(),
+        BronzeChannel.HTTP_FETCH,
+        now,
+        source_url=f"{EXTRANET_URL}/souscriptions",
+    )
 
     lines = parse_subscriptions_page(page)
     logger.info("%d subscription line(s) on the extranet", len(lines))
@@ -52,29 +73,28 @@ def fetch_bronze(
                 line.enjoyment_date,
             )
 
-    saved = []
+    landed = []
     for subscription in client.list_subscriptions(page):
-        document = client.find_or_generate_statement(subscription, statement_date)
-        if document.name in known:
-            logger.info("Already in bronze: %s", document.name)
+        remote = client.find_or_generate_statement(subscription, statement_date)
+        if remote.name in known:
+            logger.info("Already in bronze: %s", remote.name)
             continue
-        path = run_dir / document.name
-        _write(path, client.download(document), url=document.url, now=now)
-        saved.append(path)
-        logger.info("Saved %s", path.relative_to(bronze_dir))
-    return saved
-
-
-def _write(path: Path, content: bytes, url: str | None, now: datetime) -> None:
-    path.write_bytes(content)
-    metadata = {
-        "url": url,
-        "fetched_at": now.isoformat(),
-        "sha256": hashlib.sha256(content).hexdigest(),
-    }
-    path.with_name(path.name + METADATA_SUFFIX).write_text(
-        json.dumps(metadata, indent=2)
-    )
+        document = land_file(
+            session,
+            bronze_dir,
+            SOURCE,
+            remote.name,
+            client.download(remote),
+            BronzeChannel.HTTP_FETCH,
+            now,
+            source_url=remote.url,
+        )
+        if document is None:
+            logger.info("Same content already in bronze: %s", remote.name)
+            continue
+        landed.append(document)
+        logger.info("Landed %s", document.relative_path)
+    return landed
 
 
 def main() -> None:
@@ -84,17 +104,21 @@ def main() -> None:
     if not settings.INTER_GESTION_EMAIL or not settings.INTER_GESTION_PASSWORD:
         sys.exit("INTER_GESTION_EMAIL and INTER_GESTION_PASSWORD must be set")
     statement_date = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else None
-    with httpx.Client(follow_redirects=True, timeout=30) as http:
+    now = datetime.now(UTC)
+    engine = get_engine()
+    init_db(engine)
+    with (
+        httpx.Client(follow_redirects=True, timeout=30) as http,
+        Session(engine) as session,
+    ):
+        sync_bronze_index(session, settings.bronze_dir, now)
         client = InterGestionClient(http)
         client.login(
             settings.INTER_GESTION_EMAIL,
             settings.INTER_GESTION_PASSWORD.get_secret_value(),
         )
         fetch_bronze(
-            client,
-            settings.bronze_dir,
-            statement_date or date.today(),
-            datetime.now(UTC),
+            client, session, settings.bronze_dir, statement_date or date.today(), now
         )
 
 

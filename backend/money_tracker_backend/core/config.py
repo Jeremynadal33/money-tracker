@@ -19,5 +19,9 @@ class Settings(BaseSettings):
     def bronze_dir(self) -> Path:
         return self.DATA_DIR / "bronze"
 
+    @property
+    def inbox_dir(self) -> Path:
+        return self.DATA_DIR / "inbox"
+
 
 settings = Settings()

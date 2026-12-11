@@ -3,9 +3,8 @@
 Usage: uv run python -m money_tracker_backend.sources.inter_gestion.silver
 """
 
-import hashlib
-import json
 import logging
+import re
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +21,7 @@ from money_tracker_backend.models import (
     SilverInterGestionSubscription,
 )
 from money_tracker_backend.models.technical import utc_now
+from money_tracker_backend.sources.bronze_store import sync_bronze_index
 from money_tracker_backend.sources.inter_gestion.statement import (
     Statement,
     StatementLine,
@@ -30,11 +30,14 @@ from money_tracker_backend.sources.inter_gestion.statement import (
 from money_tracker_backend.sources.inter_gestion.subscriptions import (
     parse_subscriptions_page,
 )
+from money_tracker_backend.sources.silver_loads import (
+    SkippedDocumentError,
+    load_pending,
+)
 
 SOURCE = "inter_gestion"
-STATEMENT_GLOB = "**/Releve_Situation_*.pdf"
-SUBSCRIPTIONS_PAGE_GLOB = "**/souscriptions.html"
-METADATA_SUFFIX = ".meta.json"
+SUBSCRIPTIONS_PAGE = "souscriptions.html"
+STATEMENT_RE = re.compile(r"^Releve_Situation_.+\.pdf$")
 
 logger = logging.getLogger(__name__)
 
@@ -45,53 +48,28 @@ def load_silver(
     parse_statement: Callable[[Path], Statement] = parse_statement_pdf,
     now: Callable[[], datetime] = utc_now,
 ) -> int:
-    """Return the number of bronze files newly loaded into silver."""
+    """Return the number of bronze documents newly loaded into silver."""
     ingested_at = now()
+    sync_bronze_index(session, bronze_dir, ingested_at)
 
-    def load_page(document: BronzeDocument, path: Path) -> None:
-        load_silver_subscriptions_page(session, document, path, ingested_at)
+    def load(document: BronzeDocument, path: Path) -> None:
+        if document.original_filename == SUBSCRIPTIONS_PAGE:
+            load_silver_subscriptions_page(session, document, path, ingested_at)
+        elif STATEMENT_RE.match(document.original_filename):
+            load_silver_statement(session, document, parse_statement(path), ingested_at)
+        else:
+            raise SkippedDocumentError("Not an Inter Gestion statement or page")
 
-    def load_pdf(document: BronzeDocument, path: Path) -> None:
-        load_silver_statement(session, document, parse_statement(path), ingested_at)
-
-    source_dir = bronze_dir / SOURCE
-    loaded = 0
-    for pattern, load in (
-        (SUBSCRIPTIONS_PAGE_GLOB, load_page),
-        (STATEMENT_GLOB, load_pdf),
-    ):
-        for path in sorted(source_dir.glob(pattern)):
-            sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
-            if session.exec(
-                select(BronzeDocument).where(BronzeDocument.sha256 == sha256)
-            ).first():
-                continue
-            document = BronzeDocument(
-                source=SOURCE,
-                relative_path=path.relative_to(bronze_dir).as_posix(),
-                sha256=sha256,
-                ingested_at=ingested_at,
-            )
-            session.add(document)
-            session.flush()
-            load(document, path)
-            session.commit()
-            loaded += 1
-            logger.info("Loaded %s", document.relative_path)
-    return loaded
+    return load_pending(session, bronze_dir, SOURCE, load, ingested_at)
 
 
 def load_silver_subscriptions_page(
     session: Session, document: BronzeDocument, path: Path, ingested_at: datetime
 ) -> list[SilverInterGestionSubscription]:
-    metadata_path = path.with_name(path.name + METADATA_SUFFIX)
-    captured_at = datetime.fromisoformat(
-        json.loads(metadata_path.read_text())["fetched_at"]
-    )
     rows = [
         SilverInterGestionSubscription(
             bronze_document_id=document.id,
-            captured_at=captured_at,
+            captured_at=document.landed_at,
             subscription_number=line.subscription_number,
             category=line.category,
             product=line.product,
@@ -116,6 +94,17 @@ def load_silver_statement(
     statement: Statement,
     ingested_at: datetime,
 ) -> SilverInterGestionStatement:
+    duplicate = session.exec(
+        select(SilverInterGestionStatement).where(
+            SilverInterGestionStatement.subscription_number
+            == statement.subscription_number,
+            SilverInterGestionStatement.statement_date == statement.statement_date,
+        )
+    ).first()
+    if duplicate:
+        raise SkippedDocumentError(
+            f"Same statement as bronze document {duplicate.bronze_document_id}"
+        )
     row = SilverInterGestionStatement(
         bronze_document_id=document.id,
         statement_date=statement.statement_date,
@@ -173,7 +162,7 @@ def main() -> None:
     init_db(engine)
     with Session(engine) as session:
         loaded = load_silver(session, settings.bronze_dir)
-    logger.info("%d new bronze file(s) loaded", loaded)
+    logger.info("%d new bronze document(s) loaded", loaded)
 
 
 if __name__ == "__main__":

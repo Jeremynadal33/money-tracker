@@ -30,6 +30,7 @@ class SilverInterGestionSubscription(SQLModel, table=True):
 
 class SilverInterGestionStatement(SQLModel, table=True):
     __tablename__ = "silver_inter_gestion_statement"
+    __table_args__ = (UniqueConstraint("subscription_number", "statement_date"),)
 
     id: int | None = Field(default=None, primary_key=True)
     bronze_document_id: int = Field(foreign_key="bronze_document.id", unique=True)
