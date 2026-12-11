@@ -50,3 +50,19 @@ run = [
     "mise run bronze:inter-gestion ${usage_date:-}",
     "mise run silver:inter-gestion",
 ]
+
+[tasks."bronze:abeille"]
+description = "Déplace les documents Abeille déposés dans data/inbox/abeille/ vers la couche bronze"
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.abeille.bronze"
+
+[tasks."silver:abeille"]
+description = "Charge les relevés Abeille de la couche bronze vers silver"
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.abeille.silver"
+
+[tasks."ingest:abeille"]
+description = "Bronze puis silver pour Abeille"
+run = ["mise run bronze:abeille", "mise run silver:abeille"]
