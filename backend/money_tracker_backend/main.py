@@ -15,7 +15,10 @@ from money_tracker_backend.frontend import mount_frontend
 from money_tracker_backend.gold.rebuild import rebuild_gold
 from money_tracker_backend.pipeline.run import Runner
 from money_tracker_backend.pipeline.scheduler import run_daily
-from money_tracker_backend.reference.csv_tables import seed_empty_tables
+from money_tracker_backend.reference.csv_tables import (
+    ensure_default_owner,
+    seed_empty_tables,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +29,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         engine = app.state.engine
         init_db(engine)
         with Session(engine) as session:
+            ensure_default_owner(session)
             seeded = seed_empty_tables(session, settings.REFERENCE_DIR)
             if seeded:
                 logger.info("Reference tables seeded: %s", ", ".join(seeded))

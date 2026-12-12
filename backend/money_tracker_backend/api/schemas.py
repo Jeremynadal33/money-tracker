@@ -1,0 +1,154 @@
+from datetime import date, datetime
+from decimal import Decimal
+
+from pydantic import BaseModel
+
+from money_tracker_backend.models import (
+    AssetClass,
+    Envelope,
+    FlowKind,
+    FlowPrecision,
+    ReturnMethod,
+    RunStatus,
+    RunTrigger,
+)
+
+
+class GroupOut(BaseModel):
+    key: str
+    value_cents: int
+    share_percent: Decimal
+    rate_percent: Decimal | None
+    coverage_percent: Decimal | None
+
+
+class FreshnessOut(BaseModel):
+    source: str
+    label: str
+    valued_on: date | None
+    age_days: int | None
+    max_age_days: int
+    stale: bool
+
+
+class SummaryOut(BaseModel):
+    valued_on: date | None
+    total_cents: int
+    invested_cents: int
+    gain_cents: int
+    rate_percent: Decimal | None
+    coverage_percent: Decimal | None
+    by_asset_class: list[GroupOut]
+    by_provider: list[GroupOut]
+    by_envelope: list[GroupOut]
+    freshness: list[FreshnessOut]
+
+
+class HistoryPointOut(BaseModel):
+    day: date
+    value_cents: int
+    invested_cents: int
+    groups: dict[str, int]
+
+
+class ContributionOut(BaseModel):
+    period: str
+    total_cents: int
+    estimated_cents: int
+    groups: dict[str, int]
+
+
+class ContractOut(BaseModel):
+    key: str
+    source: str
+    provider: str
+    envelope: Envelope
+    label: str
+    insurer: str | None
+    opened_on: date | None
+    valued_on: date
+    share_percent: Decimal
+    value_cents: int
+    invested_cents: int | None
+    gain_cents: int | None
+    rate_percent: Decimal | None
+    method: ReturnMethod
+
+
+class HoldingOut(BaseModel):
+    support: str
+    asset_class: AssetClass
+    value_cents: int
+    invested_cents: int | None
+    gain_cents: int | None
+
+
+class FlowOut(BaseModel):
+    flow_date: date
+    support: str
+    asset_class: AssetClass
+    amount_cents: int
+    kind: FlowKind
+    precision: FlowPrecision
+    label: str | None
+
+
+class SnapshotOut(BaseModel):
+    valued_on: date
+    value_cents: int
+    invested_cents: int | None
+
+
+class ContractDetailOut(ContractOut):
+    holdings: list[HoldingOut]
+    flows: list[FlowOut]
+    snapshots: list[SnapshotOut]
+
+
+class RunOut(BaseModel):
+    id: int
+    source: str
+    trigger: RunTrigger
+    status: RunStatus
+    started_at: datetime
+    finished_at: datetime | None
+    detail: str | None
+
+
+class SourceOut(BaseModel):
+    name: str
+    label: str
+    mode: str
+    procedure: list[str]
+    max_age_days: int
+    valued_on: date | None
+    age_days: int | None
+    stale: bool
+    last_landed_at: datetime | None
+    last_run: RunOut | None
+
+
+class IssueOut(BaseModel):
+    contract_key: str | None
+    kind: str
+    message: str
+
+
+class SupportOut(BaseModel):
+    support: str
+    asset_class: AssetClass
+    value_cents: int
+
+
+class PasteIn(BaseModel):
+    text: str
+
+
+class OwnerOut(BaseModel):
+    id: int
+    name: str
+    is_default: bool
+
+
+class OwnerIn(BaseModel):
+    name: str

@@ -12,12 +12,15 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from sqlmodel import Session, SQLModel, delete, select
+from sqlmodel import Session, delete, select
 
 from money_tracker_backend.models import (
     AssetClass,
+    ContractOwnership,
+    Owner,
     ReferenceAssetClass,
     ReferenceSavingsRate,
+    ReferenceScheduledPayment,
     ReferenceScpiPrice,
 )
 from money_tracker_backend.models.reference import DatedPeriod
@@ -125,6 +128,39 @@ SCPI_PRICES = CsvTable(
 
 TABLES = {table.name: table for table in (SAVINGS_RATES, ASSET_CLASSES, SCPI_PRICES)}
 
+# Personal: never seeded from the repository, only exported for safekeeping
+OWNERSHIPS = CsvTable(
+    name="ownerships",
+    model=ContractOwnership,
+    parsers={
+        "contract_key": str,
+        "owner_id": int,
+        "effective_from": date.fromisoformat,
+        "effective_to": _optional_date,
+        "share_percent": Decimal,
+    },
+    key=lambda row: (row.contract_key, row.owner_id),
+)
+
+SCHEDULED_PAYMENTS = CsvTable(
+    name="scheduled_payments",
+    model=ReferenceScheduledPayment,
+    parsers={
+        "contract_key": str,
+        "effective_from": date.fromisoformat,
+        "effective_to": _optional_date,
+        "amount_cents": int,
+        "day_of_month": int,
+    },
+    key=lambda row: row.contract_key,
+)
+
+ALL_TABLES = {
+    **TABLES,
+    OWNERSHIPS.name: OWNERSHIPS,
+    SCHEDULED_PAYMENTS.name: SCHEDULED_PAYMENTS,
+}
+
 
 def replace_from_csv(session: Session, table: CsvTable, path: Path) -> int:
     rows = table.read(path)
@@ -145,5 +181,11 @@ def seed_empty_tables(session: Session, reference_dir: Path) -> list[str]:
     return seeded
 
 
-def is_table_model(model: type[SQLModel]) -> bool:
-    return any(table.model is model for table in TABLES.values())
+DEFAULT_OWNER_NAME = "Moi"
+
+
+def ensure_default_owner(session: Session) -> None:
+    """Contracts without ownership belong to the default owner, which must exist."""
+    if session.exec(select(Owner).where(Owner.is_default)).first() is None:
+        session.add(Owner(name=DEFAULT_OWNER_NAME, is_default=True))
+        session.commit()

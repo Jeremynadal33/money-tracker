@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,8 +35,11 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def client(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Iterator[TestClient]:
     monkeypatch.setattr(settings, "APP_PASSWORD", SecretStr(PASSWORD))
+    monkeypatch.setattr(settings, "DATA_DIR", tmp_path)
     with TestClient(create_app(engine)) as test_client:
         yield test_client
 
