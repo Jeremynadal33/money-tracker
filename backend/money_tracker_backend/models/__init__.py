@@ -18,6 +18,11 @@ from money_tracker_backend.models.gold import (
     ReturnMethod,
     Valuation,
 )
+from money_tracker_backend.models.ingestion_run import (
+    IngestionRun,
+    RunStatus,
+    RunTrigger,
+)
 from money_tracker_backend.models.inter_gestion import (
     SilverInterGestionDividend,
     SilverInterGestionPayment,
@@ -55,6 +60,7 @@ __all__ = [
     "GoldDailyValue",
     "GoldHolding",
     "GoldIssue",
+    "IngestionRun",
     "Owner",
     "ReferenceAssetClass",
     "ReferenceSavingsRate",
@@ -62,6 +68,8 @@ __all__ = [
     "ReferenceScheduledPayment",
     "ReferenceScpiPrice",
     "ReturnMethod",
+    "RunStatus",
+    "RunTrigger",
     "SilverAbeillePosition",
     "SilverAbeilleStatement",
     "SilverCreditAgricoleBalance",

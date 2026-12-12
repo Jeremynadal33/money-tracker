@@ -1,6 +1,6 @@
 import logging
 
-from sqlalchemy import Engine, inspect, text
+from sqlalchemy import Engine, event, inspect, text
 from sqlmodel import SQLModel, create_engine
 
 from money_tracker_backend.core.config import settings
@@ -11,7 +11,15 @@ logger = logging.getLogger(__name__)
 def get_engine(url: str = settings.DATABASE_URL) -> Engine:
     # The API serves requests and runs ingestions from several threads
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    return create_engine(url, connect_args=connect_args)
+    engine = create_engine(url, connect_args=connect_args)
+    if url.startswith("sqlite:///"):
+        # Lets the dashboard read while an ingestion writes
+        event.listen(engine, "connect", _use_write_ahead_log)
+    return engine
+
+
+def _use_write_ahead_log(connection, _record) -> None:
+    connection.execute("PRAGMA journal_mode=WAL")
 
 
 def init_db(engine: Engine) -> None:

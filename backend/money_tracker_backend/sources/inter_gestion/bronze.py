@@ -15,7 +15,11 @@ from sqlmodel import Session, select
 from money_tracker_backend.core.config import settings
 from money_tracker_backend.core.database import get_engine, init_db
 from money_tracker_backend.models import BronzeChannel, BronzeDocument
-from money_tracker_backend.sources.bronze_store import land_file, sync_bronze_index
+from money_tracker_backend.sources.bronze_store import (
+    MissingCredentialsError,
+    land_file,
+    sync_bronze_index,
+)
 from money_tracker_backend.sources.inter_gestion.client import (
     EXTRANET_URL,
     InterGestionClient,
@@ -97,29 +101,41 @@ def fetch_bronze(
     return landed
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO)
-    # httpx logs full URLs at INFO, including the SSO callback token
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+def fetch(
+    session: Session,
+    bronze_dir: Path,
+    now: datetime,
+    statement_date: date | None = None,
+) -> list[BronzeDocument]:
+    """Log in with the configured credentials and land the new documents."""
     if not settings.INTER_GESTION_EMAIL or not settings.INTER_GESTION_PASSWORD:
-        sys.exit("INTER_GESTION_EMAIL and INTER_GESTION_PASSWORD must be set")
-    statement_date = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else None
-    now = datetime.now(UTC)
-    engine = get_engine()
-    init_db(engine)
-    with (
-        httpx.Client(follow_redirects=True, timeout=30) as http,
-        Session(engine) as session,
-    ):
-        sync_bronze_index(session, settings.bronze_dir, now)
+        raise MissingCredentialsError(
+            "INTER_GESTION_EMAIL and INTER_GESTION_PASSWORD must be set"
+        )
+    with httpx.Client(follow_redirects=True, timeout=30) as http:
+        sync_bronze_index(session, bronze_dir, now)
         client = InterGestionClient(http)
         client.login(
             settings.INTER_GESTION_EMAIL,
             settings.INTER_GESTION_PASSWORD.get_secret_value(),
         )
-        fetch_bronze(
-            client, session, settings.bronze_dir, statement_date or date.today(), now
+        return fetch_bronze(
+            client, session, bronze_dir, statement_date or date.today(), now
         )
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    # httpx logs full URLs at INFO, including the SSO callback token
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    statement_date = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else None
+    engine = get_engine()
+    init_db(engine)
+    with Session(engine) as session:
+        try:
+            fetch(session, settings.bronze_dir, datetime.now(UTC), statement_date)
+        except MissingCredentialsError as error:
+            sys.exit(str(error))
 
 
 if __name__ == "__main__":
