@@ -1,0 +1,30 @@
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+}
+
+.neutral {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-secondary);
+}
+
+.good {
+    background: #e6f4ea;
+    color: #1e6b35;
+}
+
+.warning {
+    background: #fdf1dc;
+    color: #8a5300;
+}
+
+.critical {
+    background: #fde8e6;
+    color: #a02016;
+}

@@ -45,3 +45,8 @@
 .secondary.link:hover {
     color: var(--color-text);
 }
+
+.small {
+    padding: 6px 14px;
+    font-size: 13px;
+}
