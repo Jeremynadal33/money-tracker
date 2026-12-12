@@ -3,6 +3,7 @@ from money_tracker_backend.models.abeille import (
     SilverAbeilleStatement,
 )
 from money_tracker_backend.models.bronze import BronzeChannel, BronzeDocument
+from money_tracker_backend.models.credit_agricole import SilverCreditAgricoleBalance
 from money_tracker_backend.models.inter_gestion import (
     SilverInterGestionDividend,
     SilverInterGestionPayment,
@@ -20,6 +21,7 @@ __all__ = [
     "BronzeDocument",
     "SilverAbeillePosition",
     "SilverAbeilleStatement",
+    "SilverCreditAgricoleBalance",
     "SilverInterGestionDividend",
     "SilverInterGestionPayment",
     "SilverInterGestionStatement",
