@@ -9,6 +9,10 @@ from money_tracker_backend.models.inter_gestion import (
     SilverInterGestionStatement,
     SilverInterGestionSubscription,
 )
+from money_tracker_backend.models.mon_petit_placement import (
+    SilverMonPetitPlacementAccount,
+    SilverMonPetitPlacementPosition,
+)
 from money_tracker_backend.models.silver_load import SilverLoad, SilverLoadStatus
 
 __all__ = [
@@ -22,4 +26,6 @@ __all__ = [
     "SilverInterGestionSubscription",
     "SilverLoad",
     "SilverLoadStatus",
+    "SilverMonPetitPlacementAccount",
+    "SilverMonPetitPlacementPosition",
 ]

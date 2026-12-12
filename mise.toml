@@ -66,3 +66,19 @@ run = "uv run python -m money_tracker_backend.sources.abeille.silver"
 [tasks."ingest:abeille"]
 description = "Bronze puis silver pour Abeille"
 run = ["mise run bronze:abeille", "mise run silver:abeille"]
+
+[tasks."bronze:mon-petit-placement"]
+description = "Récupère un instantané de chaque compte Mon Petit Placement dans la couche bronze. Requiert MON_PETIT_PLACEMENT_EMAIL et MON_PETIT_PLACEMENT_PASSWORD."
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.mon_petit_placement.bronze"
+
+[tasks."silver:mon-petit-placement"]
+description = "Charge les instantanés Mon Petit Placement de la couche bronze vers silver"
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.mon_petit_placement.silver"
+
+[tasks."ingest:mon-petit-placement"]
+description = "Bronze puis silver pour Mon Petit Placement"
+run = ["mise run bronze:mon-petit-placement", "mise run silver:mon-petit-placement"]
