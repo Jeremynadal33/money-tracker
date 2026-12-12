@@ -34,6 +34,10 @@ _SIDECAR_FIELDS = (
 logger = logging.getLogger(__name__)
 
 
+class MissingCredentialsError(Exception):
+    """A source that logs in was asked to fetch without its credentials."""
+
+
 def land_file(
     session: Session,
     bronze_dir: Path,
