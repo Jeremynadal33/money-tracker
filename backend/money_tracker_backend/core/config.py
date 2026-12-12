@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_SECRET_KEY = "dev-only-secret-key-never-use-in-production"
 
 
 class Settings(BaseSettings):
@@ -19,7 +20,36 @@ class Settings(BaseSettings):
     MON_PETIT_PLACEMENT_EMAIL_OR: str | None = None
     MON_PETIT_PLACEMENT_PASSWORD_OR: SecretStr | None = None
 
+    ENV: str = "dev"
+    # Directory of the built frontend; when unset, only the API is served
+    STATIC_DIR: Path | None = None
+    API_V1_STR: str = "/api/v1"
+
+    # The only credential of the app: there is a single owner, hence no user table
+    APP_PASSWORD: SecretStr | None = None
+    SECRET_KEY: SecretStr = SecretStr(DEFAULT_SECRET_KEY)
+    SESSION_EXPIRE_MINUTES: int = 60 * 24 * 30
+    SESSION_COOKIE_NAME: str = "session"
+    # Secure cookies are only sent over https; the app is served over plain http on the LAN
+    COOKIE_SECURE: bool = False
+    # Extra origins allowed to call state-changing endpoints, besides the request host
+    ALLOWED_ORIGINS: list[str] = []
+
+    SCHEDULER_ENABLED: bool = False
+    # Local hour of the daily refresh of the sources that can be fetched
+    SCHEDULER_HOUR: int = 6
+
     model_config = SettingsConfigDict(env_file=".env")
+
+    @model_validator(mode="after")
+    def _require_secrets_outside_dev(self) -> "Settings":
+        if self.ENV == "dev":
+            return self
+        if self.SECRET_KEY.get_secret_value() == DEFAULT_SECRET_KEY:
+            raise ValueError("SECRET_KEY must be set when ENV is not 'dev'")
+        if self.APP_PASSWORD is None:
+            raise ValueError("APP_PASSWORD must be set when ENV is not 'dev'")
+        return self
 
     @property
     def bronze_dir(self) -> Path:
