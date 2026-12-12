@@ -104,3 +104,28 @@ description = "Recharge les taux des livrets depuis reference/savings_rates.csv"
 depends = ["install"]
 dir = "backend"
 run = "uv run python -m money_tracker_backend.reference.savings_rates"
+
+[tasks."install:front"]
+description = "Installe les dépendances du frontend"
+dir = "frontend"
+run = "npm ci"
+
+[tasks."dev:back"]
+description = "Lance l'API en mode développement sur le port 8000"
+depends = ["install"]
+dir = "backend"
+run = "uv run fastapi dev money_tracker_backend/main.py --port 8000"
+
+[tasks."dev:front"]
+description = "Lance le frontend Vite (proxy /api vers le port 8000)"
+dir = "frontend"
+run = "npm run dev"
+
+[tasks."test:front"]
+description = "Lance les tests du frontend"
+dir = "frontend"
+run = "npm run test:ci"
+
+[tasks."build:image"]
+description = "Construit l'image Docker de l'application"
+run = "docker build -t money-tracker:local ."
