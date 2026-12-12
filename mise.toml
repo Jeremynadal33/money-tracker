@@ -98,3 +98,9 @@ run = "uv run python -m money_tracker_backend.sources.credit_agricole.silver"
 [tasks."ingest:credit-agricole"]
 description = "Bronze puis silver pour Crédit Agricole"
 run = ["mise run bronze:credit-agricole", "mise run silver:credit-agricole"]
+
+[tasks."reference:savings-rates"]
+description = "Recharge les taux des livrets depuis reference/savings_rates.csv"
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.reference.savings_rates"

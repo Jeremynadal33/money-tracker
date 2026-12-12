@@ -8,6 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
     DATA_DIR: Path = REPO_ROOT / "data"
+    REFERENCE_DIR: Path = REPO_ROOT / "reference"
     DATABASE_URL: str = f"sqlite:///{REPO_ROOT / 'data' / 'money_tracker.db'}"
 
     INTER_GESTION_EMAIL: str | None = None
