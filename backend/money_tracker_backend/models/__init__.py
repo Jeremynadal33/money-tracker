@@ -14,13 +14,29 @@ from money_tracker_backend.models.mon_petit_placement import (
     SilverMonPetitPlacementAccount,
     SilverMonPetitPlacementPosition,
 )
-from money_tracker_backend.models.reference import ReferenceSavingsRate
+from money_tracker_backend.models.reference import (
+    AssetClass,
+    ContractOwnership,
+    Owner,
+    ReferenceAssetClass,
+    ReferenceSavingsRate,
+    ReferenceScheduledAllocation,
+    ReferenceScheduledPayment,
+    ReferenceScpiPrice,
+)
 from money_tracker_backend.models.silver_load import SilverLoad, SilverLoadStatus
 
 __all__ = [
+    "AssetClass",
     "BronzeChannel",
     "BronzeDocument",
+    "ContractOwnership",
+    "Owner",
+    "ReferenceAssetClass",
     "ReferenceSavingsRate",
+    "ReferenceScheduledAllocation",
+    "ReferenceScheduledPayment",
+    "ReferenceScpiPrice",
     "SilverAbeillePosition",
     "SilverAbeilleStatement",
     "SilverCreditAgricoleBalance",
