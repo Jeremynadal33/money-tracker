@@ -2,6 +2,8 @@ import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
+from money_tracker_backend.parsing.amounts import euros_to_cents
+
 _MONTHS = {
     "janvier": 1, "janv": 1,
     "février": 2, "fevrier": 2, "févr": 2, "fevr": 2,
@@ -53,8 +55,4 @@ def parse_french_decimal(text: str) -> Decimal:
 
 def parse_euro_cents(text: str) -> int:
     """Parse '11 734,62 €' into 1173462."""
-    amount = parse_french_decimal(text.replace("€", ""))
-    cents = amount * 100
-    if cents != cents.to_integral_value():
-        raise ValueError(f"Amount has sub-cent precision: {text!r}")
-    return int(cents)
+    return euros_to_cents(parse_french_decimal(text.replace("€", "")))

@@ -6,6 +6,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from money_tracker_backend.parsing.amounts import euros_to_cents
+
 
 @dataclass(frozen=True)
 class Position:
@@ -53,9 +55,9 @@ def parse_snapshot(content: str) -> AccountSnapshot:
             product_slug=product["product"]["slug"],
             compartment=product["investmentCompartment"],
             valued_on=_date(product["date"]),
-            value_cents=_cents(product["amount"]),
-            invested_cents=_cents(product["investedAmount"]),
-            repurchased_cents=_cents(product["repurchaseAmount"]),
+            value_cents=euros_to_cents(product["amount"]),
+            invested_cents=euros_to_cents(product["investedAmount"]),
+            repurchased_cents=euros_to_cents(product["repurchaseAmount"]),
             units=_optional_decimal(product.get("securityUnits")),
             average_acquisition_price=_optional_decimal(
                 product.get("averageAcquisitionAmount")
@@ -73,10 +75,10 @@ def parse_snapshot(content: str) -> AccountSnapshot:
         status=account["status"],
         effective_date=_date(account["effectiveDate"]),
         valued_on=_date(capital["lastValuatedAt"]),
-        value_cents=_cents(capital["amount"]),
-        invested_cents=_cents(capital["totalInvestAmount"]),
-        repurchased_cents=_cents(capital["totalRepurchasedAmount"]),
-        gain_cents=_cents(capital["gain"]),
+        value_cents=euros_to_cents(capital["amount"]),
+        invested_cents=euros_to_cents(capital["totalInvestAmount"]),
+        repurchased_cents=euros_to_cents(capital["totalRepurchasedAmount"]),
+        gain_cents=euros_to_cents(capital["gain"]),
         performance_percent=Decimal(capital["performance"]),
         annualized_performance_percent=Decimal(capital["annualizedPerformance"]),
         positions=positions,
@@ -91,13 +93,6 @@ def _check_total(snapshot: AccountSnapshot) -> None:
         raise ValueError(
             f"Positions sum to {total} cents, expected {snapshot.value_cents} cents"
         )
-
-
-def _cents(amount: Decimal | int) -> int:
-    cents = Decimal(amount) * 100
-    if cents != cents.to_integral_value():
-        raise ValueError(f"Amount has sub-cent precision: {amount}")
-    return int(cents)
 
 
 def _optional_decimal(value: Decimal | int | None) -> Decimal | None:
