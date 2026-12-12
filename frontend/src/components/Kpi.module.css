@@ -1,0 +1,24 @@
+.kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 24px;
+}
+
+.value {
+    font-family: var(--font-serif);
+    font-size: 38px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.hint {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}

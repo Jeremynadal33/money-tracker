@@ -1,0 +1,19 @@
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stale {
+    background: #fdf1dc;
+    color: #6b4100;
+    border: 1px solid #f3d9a6;
+    border-radius: var(--radius-control);
+    padding: 12px 16px;
+    font-size: 14px;
+}
+
+.cardTitle {
+    font-size: 26px;
+    margin-bottom: 16px;
+}
