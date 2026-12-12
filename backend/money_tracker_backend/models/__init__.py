@@ -4,6 +4,20 @@ from money_tracker_backend.models.abeille import (
 )
 from money_tracker_backend.models.bronze import BronzeChannel, BronzeDocument
 from money_tracker_backend.models.credit_agricole import SilverCreditAgricoleBalance
+from money_tracker_backend.models.gold import (
+    Envelope,
+    FlowKind,
+    FlowPrecision,
+    GoldCashFlow,
+    GoldContract,
+    GoldContractReturn,
+    GoldContractSnapshot,
+    GoldDailyValue,
+    GoldHolding,
+    GoldIssue,
+    ReturnMethod,
+    Valuation,
+)
 from money_tracker_backend.models.inter_gestion import (
     SilverInterGestionDividend,
     SilverInterGestionPayment,
@@ -31,12 +45,23 @@ __all__ = [
     "BronzeChannel",
     "BronzeDocument",
     "ContractOwnership",
+    "Envelope",
+    "FlowKind",
+    "FlowPrecision",
+    "GoldCashFlow",
+    "GoldContract",
+    "GoldContractReturn",
+    "GoldContractSnapshot",
+    "GoldDailyValue",
+    "GoldHolding",
+    "GoldIssue",
     "Owner",
     "ReferenceAssetClass",
     "ReferenceSavingsRate",
     "ReferenceScheduledAllocation",
     "ReferenceScheduledPayment",
     "ReferenceScpiPrice",
+    "ReturnMethod",
     "SilverAbeillePosition",
     "SilverAbeilleStatement",
     "SilverCreditAgricoleBalance",
@@ -48,4 +73,5 @@ __all__ = [
     "SilverLoadStatus",
     "SilverMonPetitPlacementAccount",
     "SilverMonPetitPlacementPosition",
+    "Valuation",
 ]
