@@ -22,6 +22,7 @@ from money_tracker_backend.gold.flows import (
 )
 from money_tracker_backend.gold.references import References
 from money_tracker_backend.gold.returns import (
+    distribution_return,
     flows_return,
     is_excluded,
     savings_rate_return,
@@ -235,6 +236,8 @@ class _ContractBuild:
                 self._issue("missing_savings_rate", f"Pas de taux pour {draft.label}")
                 return None, ReturnMethod.UNKNOWN
             return rate, ReturnMethod.REFERENCE_RATE
+        if draft.envelope == Envelope.SCPI:
+            return distribution_return(draft.flows)
         return flows_return(draft.flows, draft.valued_on, final_value_cents)
 
     def _check_unclassified(self, holdings: list[GoldHolding]) -> None:

@@ -5,6 +5,7 @@ import pytest
 
 from money_tracker_backend.gold.drafts import FlowDraft
 from money_tracker_backend.gold.returns import (
+    distribution_return,
     flows_return,
     savings_rate_return,
     xirr,
@@ -71,6 +72,30 @@ def test_dividends_count_as_money_taken_out() -> None:
     )
 
     assert rate == Decimal("10.0")
+
+
+def test_distribution_return_compares_each_dividend_with_the_capital_then() -> None:
+    def pay(day: date, amount: int, kind: FlowKind) -> FlowDraft:
+        return FlowDraft(day, amount, kind, FlowPrecision.EXACT)
+
+    flows = [
+        pay(date(2026, 1, 1), 120_000, FlowKind.PAYMENT),
+        pay(date(2026, 2, 1), 600, FlowKind.DIVIDEND),
+        pay(date(2026, 2, 5), 30_000, FlowKind.PAYMENT),
+        pay(date(2026, 3, 1), 600, FlowKind.DIVIDEND),
+    ]
+
+    rate, method = distribution_return(flows)
+
+    # (600 / 120_000 + 600 / 150_000) / 2 * 12
+    assert (rate, method) == (Decimal("5.4"), ReturnMethod.DISTRIBUTION)
+
+
+def test_distribution_return_is_unknown_without_dividend() -> None:
+    assert distribution_return([_payment(FlowPrecision.EXACT)]) == (
+        None,
+        ReturnMethod.UNKNOWN,
+    )
 
 
 def test_savings_rate_is_averaged_over_the_days() -> None:

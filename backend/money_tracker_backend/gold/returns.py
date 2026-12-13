@@ -16,6 +16,7 @@ from money_tracker_backend.models import (
 from money_tracker_backend.reference.periods import in_effect
 
 _DAYS_PER_YEAR = 365.0
+_MONTHS_PER_YEAR = 12
 _INFLOW_KINDS = (FlowKind.PAYMENT, FlowKind.REINVESTED_DIVIDEND)
 
 
@@ -73,6 +74,31 @@ def flows_return(
     else:
         method = ReturnMethod.APPROX
     return _percent(rate), method
+
+
+def distribution_return(
+    flows: list[FlowDraft],
+) -> tuple[Decimal | None, ReturnMethod]:
+    """Yearly yield of a monthly-distributing contract (SCPI).
+
+    Each dividend is compared with the capital paid in before it was paid, then
+    the monthly ratios are averaged and annualized. Exit prices and fees are left
+    out: they say nothing of what the shares distribute. None until a dividend exists.
+    """
+    ratios = []
+    for dividend in (flow for flow in flows if flow.kind == FlowKind.DIVIDEND):
+        capital = sum(
+            flow.amount_cents
+            for flow in flows
+            if flow.kind in _INFLOW_KINDS and flow.flow_date < dividend.flow_date
+        )
+        if capital > 0:
+            ratios.append(dividend.amount_cents / capital)
+    if not ratios:
+        return None, ReturnMethod.UNKNOWN
+    return _percent(sum(ratios) / len(ratios) * _MONTHS_PER_YEAR), (
+        ReturnMethod.DISTRIBUTION
+    )
 
 
 def savings_rate_return(
