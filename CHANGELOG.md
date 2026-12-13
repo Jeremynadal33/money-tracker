@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/Jeremynadal33/money-tracker/compare/v0.1.0...v0.1.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **gold:** compute SCPI return from distributions ([#5](https://github.com/Jeremynadal33/money-tracker/issues/5)) ([ea25c66](https://github.com/Jeremynadal33/money-tracker/commit/ea25c669adfea3d620cd886030406000478e5fb0))
+
 ## 0.1.0 (2026-12-13)
 
 
