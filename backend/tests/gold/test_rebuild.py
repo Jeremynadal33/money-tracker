@@ -22,6 +22,7 @@ from money_tracker_backend.models import (
     SilverAbeillePosition,
     SilverAbeilleStatement,
     SilverCreditAgricoleBalance,
+    SilverInterGestionDividend,
     SilverInterGestionPayment,
     SilverInterGestionStatement,
     SilverMonPetitPlacementAccount,
@@ -56,6 +57,15 @@ def _scpi(session: Session) -> None:
             paid_on=date(2026, 6, 1),
             label="Ré-investissement de dividendes",
             amount_cents=0,
+        )
+    )
+    session.add(
+        SilverInterGestionDividend(
+            first_seen_statement_id=statement.id,
+            subscription_number="100",
+            paid_on=date(2026, 6, 25),
+            label="DIV Mai 2026",
+            amount_cents=1_000,
         )
     )
     session.add(
@@ -216,14 +226,15 @@ def test_scpi_purchase_value_uses_the_share_price(session: Session) -> None:
     assert (snapshot.value_cents, snapshot.purchase_value_cents) == (180_000, 220_000)
 
 
-def test_scpi_return_depends_on_the_valuation(session: Session) -> None:
+def test_scpi_return_is_the_distribution_yield(session: Session) -> None:
     _rebuilt(session)
 
-    withdrawal = _return(session, "inter_gestion:100", Valuation.WITHDRAWAL)
-    purchase = _return(session, "inter_gestion:100", Valuation.PURCHASE)
+    rates = {
+        _return(session, "inter_gestion:100", valuation).annual_rate_percent
+        for valuation in Valuation
+    }
 
-    assert withdrawal.annual_rate_percent < 0 < purchase.annual_rate_percent
-    assert withdrawal.method == ReturnMethod.XIRR
+    assert rates == {Decimal("6.0")}
 
 
 def test_provider_rate_is_kept_and_snapshot_growth_is_a_payment(

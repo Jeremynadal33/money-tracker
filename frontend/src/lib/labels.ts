@@ -24,6 +24,7 @@ export const METHOD_LABELS: Record<string, string> = {
     xirr: "TRI exact (flux datés)",
     xirr_estimated: "TRI estimé (une partie des flux est reconstituée)",
     approx: "Approximation (flux reconstitués)",
+    distribution: "Rendement de distribution (dividendes / capital versé)",
     provider: "Fourni par la plateforme",
     reference_rate: "Taux du livret",
     unknown: "Non calculable",

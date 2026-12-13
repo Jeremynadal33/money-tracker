@@ -42,6 +42,7 @@ class ReturnMethod(StrEnum):
     XIRR = "xirr"
     XIRR_ESTIMATED = "xirr_estimated"
     APPROX = "approx"
+    DISTRIBUTION = "distribution"
     PROVIDER = "provider"
     REFERENCE_RATE = "reference_rate"
     UNKNOWN = "unknown"
