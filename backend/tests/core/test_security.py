@@ -26,3 +26,31 @@ def test_production_requires_the_secrets() -> None:
         Settings(_env_file=None, ENV="prod", APP_PASSWORD=SecretStr("x"))
     with pytest.raises(ValueError, match="APP_PASSWORD"):
         Settings(_env_file=None, ENV="prod", SECRET_KEY=SecretStr("s"))
+
+
+@pytest.mark.parametrize("blank", ["", "  "])
+def test_production_rejects_blank_secrets(blank: str) -> None:
+    with pytest.raises(ValueError, match="APP_PASSWORD"):
+        Settings(
+            _env_file=None,
+            ENV="prod",
+            SECRET_KEY=SecretStr("s"),
+            APP_PASSWORD=SecretStr(blank),
+        )
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(
+            _env_file=None,
+            ENV="prod",
+            SECRET_KEY=SecretStr(blank),
+            APP_PASSWORD=SecretStr("x"),
+        )
+
+
+def test_blank_secrets_from_the_environment_count_as_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_PASSWORD", "")
+    monkeypatch.setenv("SECRET_KEY", "")
+
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(_env_file=None, ENV="prod")

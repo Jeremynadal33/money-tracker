@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr, model_validator
+from pydantic import SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -40,6 +40,16 @@ class Settings(BaseSettings):
     SCHEDULER_HOUR: int = 6
 
     model_config = SettingsConfigDict(env_file=".env")
+
+    # A deployment writes `VAR=` for a secret it lacks: blank must count as unset,
+    # otherwise an empty APP_PASSWORD would let anyone log in with an empty password
+    @field_validator("APP_PASSWORD", "SECRET_KEY", mode="before")
+    @classmethod
+    def _blank_secret_is_unset(cls, value: object, info: ValidationInfo) -> object:
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if isinstance(raw, str) and not raw.strip():
+            return DEFAULT_SECRET_KEY if info.field_name == "SECRET_KEY" else None
+        return value
 
     @model_validator(mode="after")
     def _require_secrets_outside_dev(self) -> "Settings":
