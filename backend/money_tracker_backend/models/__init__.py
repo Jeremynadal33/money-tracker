@@ -7,6 +7,11 @@ from money_tracker_backend.models.alderan import (
     SilverAlderanHolding,
     SilverAlderanOperation,
 )
+from money_tracker_backend.models.arkea_reim import (
+    SilverArkeaReimHolding,
+    SilverArkeaReimOperation,
+    SilverArkeaReimSnapshot,
+)
 from money_tracker_backend.models.bronze import BronzeChannel, BronzeDocument
 from money_tracker_backend.models.credit_agricole import SilverCreditAgricoleBalance
 from money_tracker_backend.models.gold import (
@@ -80,6 +85,9 @@ __all__ = [
     "SilverAlderanAttestation",
     "SilverAlderanHolding",
     "SilverAlderanOperation",
+    "SilverArkeaReimHolding",
+    "SilverArkeaReimOperation",
+    "SilverArkeaReimSnapshot",
     "SilverCreditAgricoleBalance",
     "SilverInterGestionDividend",
     "SilverInterGestionPayment",

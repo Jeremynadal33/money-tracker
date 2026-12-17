@@ -6,6 +6,7 @@ from enum import StrEnum
 from money_tracker_backend.gold.builders import (
     abeille,
     alderan,
+    arkea_reim,
     credit_agricole,
     inter_gestion,
     mon_petit_placement,
@@ -48,6 +49,19 @@ SOURCES = {
                     "télécharge un relevé du jour pour chaque souscription."
                 ),
                 "Requiert INTER_GESTION_EMAIL et INTER_GESTION_PASSWORD.",
+            ],
+        ),
+        SourceSpec(
+            name=arkea_reim.SOURCE,
+            label=arkea_reim.PROVIDER,
+            mode=UpdateMode.FETCH,
+            max_age_days=2,
+            procedure=[
+                (
+                    "Mise à jour automatique : l'app se connecte à l'espace associé "
+                    "et lit les parts, leur valeur et l'historique des achats."
+                ),
+                "Requiert ARKEA_REIM_EMAIL et ARKEA_REIM_PASSWORD.",
             ],
         ),
         SourceSpec(

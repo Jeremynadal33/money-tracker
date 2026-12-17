@@ -22,6 +22,8 @@ from money_tracker_backend.models import (
 )
 from money_tracker_backend.sources.abeille import silver as abeille_silver
 from money_tracker_backend.sources.alderan import silver as alderan_silver
+from money_tracker_backend.sources.arkea_reim import bronze as arkea_reim_bronze
+from money_tracker_backend.sources.arkea_reim import silver as arkea_reim_silver
 from money_tracker_backend.sources.bronze_store import land_file, land_inbox
 from money_tracker_backend.sources.credit_agricole import (
     silver as credit_agricole_silver,
@@ -42,6 +44,7 @@ SilverLoader = Callable[[Session, Path], int]
 
 FETCHERS: dict[str, Fetcher] = {
     inter_gestion_silver.SOURCE: inter_gestion_bronze.fetch,
+    arkea_reim_silver.SOURCE: arkea_reim_bronze.fetch,
     mon_petit_placement_silver.SOURCE: mon_petit_placement_bronze.fetch,
 }
 SILVER_LOADERS: dict[str, SilverLoader] = {
@@ -49,6 +52,7 @@ SILVER_LOADERS: dict[str, SilverLoader] = {
     mon_petit_placement_silver.SOURCE: mon_petit_placement_silver.load_silver,
     abeille_silver.SOURCE: abeille_silver.load_silver,
     alderan_silver.SOURCE: alderan_silver.load_silver,
+    arkea_reim_silver.SOURCE: arkea_reim_silver.load_silver,
     credit_agricole_silver.SOURCE: credit_agricole_silver.load_silver,
 }
 

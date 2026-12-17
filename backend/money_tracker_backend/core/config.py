@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     INTER_GESTION_EMAIL: str | None = None
     INTER_GESTION_PASSWORD: SecretStr | None = None
 
+    ARKEA_REIM_EMAIL: str | None = None
+    ARKEA_REIM_PASSWORD: SecretStr | None = None
+
     MON_PETIT_PLACEMENT_EMAIL: str | None = None
     MON_PETIT_PLACEMENT_PASSWORD: SecretStr | None = None
     MON_PETIT_PLACEMENT_EMAIL_OR: str | None = None

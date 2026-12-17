@@ -83,6 +83,22 @@ run = "uv run python -m money_tracker_backend.sources.mon_petit_placement.silver
 description = "Bronze puis silver pour Mon Petit Placement"
 run = ["mise run bronze:mon-petit-placement", "mise run silver:mon-petit-placement"]
 
+[tasks."bronze:arkea-reim"]
+description = "Récupère un instantané de l'espace associé Arkéa REIM dans la couche bronze. Requiert ARKEA_REIM_EMAIL et ARKEA_REIM_PASSWORD."
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.arkea_reim.bronze"
+
+[tasks."silver:arkea-reim"]
+description = "Charge les instantanés Arkéa REIM de la couche bronze vers silver"
+depends = ["install"]
+dir = "backend"
+run = "uv run python -m money_tracker_backend.sources.arkea_reim.silver"
+
+[tasks."ingest:arkea-reim"]
+description = "Bronze puis silver pour Arkéa REIM"
+run = ["mise run bronze:arkea-reim", "mise run silver:arkea-reim"]
+
 [tasks."bronze:credit-agricole"]
 description = "Déplace les synthèses Crédit Agricole déposées dans data/inbox/credit_agricole/ vers la couche bronze"
 depends = ["install"]
