@@ -19,6 +19,7 @@ const PROVIDER_SLOTS: Record<string, number> = {
     Abeille: 1,
     "Inter Gestion": 2,
     Alderan: 4,
+    "Arkéa REIM": 5,
     "Crédit Agricole": 3,
 };
 

@@ -21,7 +21,8 @@ docker run -d --name money-tracker -p 8080:8080 -v "$PWD/data:/data" --env-file 
 | `SECRET_KEY` | oui | Clé de signature du cookie de session (`openssl rand -hex 32`) |
 | `INTER_GESTION_EMAIL`, `INTER_GESTION_PASSWORD` | pour le refresh | Identifiants Inter Gestion |
 | `MON_PETIT_PLACEMENT_EMAIL`, `MON_PETIT_PLACEMENT_PASSWORD` | pour le refresh | Identifiants Mon Petit Placement (et les variantes `_OR` pour un second compte) |
-| `SCHEDULER_ENABLED` | non (`false`) | Rafraîchit chaque jour Inter Gestion et Mon Petit Placement |
+| `ARKEA_REIM_EMAIL`, `ARKEA_REIM_PASSWORD` | pour le refresh | Identifiants Arkéa REIM (espace associé) |
+| `SCHEDULER_ENABLED` | non (`false`) | Rafraîchit chaque jour Inter Gestion, Arkéa REIM et Mon Petit Placement |
 | `SCHEDULER_HOUR` | non (`6`) | Heure locale du rafraîchissement quotidien |
 | `COOKIE_SECURE` | non (`false`) | À passer à `true` seulement derrière du https |
 | `ALLOWED_ORIGINS` | non | Origines autorisées en plus de l'hôte de la requête (liste JSON) |

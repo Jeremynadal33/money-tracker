@@ -9,6 +9,7 @@ from sqlmodel import Session, delete
 from money_tracker_backend.gold.builders import (
     abeille,
     alderan,
+    arkea_reim,
     credit_agricole,
     inter_gestion,
     mon_petit_placement,
@@ -48,6 +49,7 @@ BUILDERS: list[Callable[[Session], list[ContractDraft]]] = [
     mon_petit_placement.build,
     abeille.build,
     alderan.build,
+    arkea_reim.build,
     credit_agricole.build,
 ]
 GOLD_MODELS = [

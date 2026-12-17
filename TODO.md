@@ -3,7 +3,7 @@
 Tout se fait depuis la page **Admin** de l'application : elle donne l'âge de
 chaque source et la démarche exacte pour la mettre à jour.
 
-- Inter Gestion et Mon Petit Placement : bouton **Rafraîchir**. Ils sont aussi
+- Inter Gestion, Arkéa REIM et Mon Petit Placement : bouton **Rafraîchir**. Ils sont aussi
   rafraîchis chaque jour si `SCHEDULER_ENABLED=true`.
 - Abeille : **Déposer un relevé** (PDF du relevé de situation).
 - Alderan (SCPI Comète) : **Déposer l'attestation de détention** (PDF généré depuis
