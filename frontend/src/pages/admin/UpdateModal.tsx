@@ -56,7 +56,7 @@ export function UpdateModal({ source, onClose }: { source: Source; onClose: () =
                 </ol>
                 {source.mode === "upload" && (
                     <label>
-                        <span className="eyebrow">Relevé (PDF)</span>
+                        <span className="eyebrow">Document (PDF)</span>
                         <br />
                         <input
                             type="file"

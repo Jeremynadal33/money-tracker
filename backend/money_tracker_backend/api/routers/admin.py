@@ -30,8 +30,8 @@ from money_tracker_backend.pipeline.run import (
     Runner,
     SourceBusyError,
     Upload,
-    abeille_upload,
     credit_agricole_upload,
+    pdf_upload,
 )
 from money_tracker_backend.pipeline.sources import UpdateMode
 
@@ -127,7 +127,7 @@ async def upload(
 ) -> RunOut:
     _spec(name, UpdateMode.UPLOAD)
     try:
-        document = abeille_upload(file.filename or "", await file.read())
+        document = pdf_upload(file.filename or "", await file.read())
     except InvalidUploadError as error:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)

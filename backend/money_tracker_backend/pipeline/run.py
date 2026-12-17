@@ -21,6 +21,7 @@ from money_tracker_backend.models import (
     RunTrigger,
 )
 from money_tracker_backend.sources.abeille import silver as abeille_silver
+from money_tracker_backend.sources.alderan import silver as alderan_silver
 from money_tracker_backend.sources.bronze_store import land_file, land_inbox
 from money_tracker_backend.sources.credit_agricole import (
     silver as credit_agricole_silver,
@@ -47,6 +48,7 @@ SILVER_LOADERS: dict[str, SilverLoader] = {
     inter_gestion_silver.SOURCE: inter_gestion_silver.load_silver,
     mon_petit_placement_silver.SOURCE: mon_petit_placement_silver.load_silver,
     abeille_silver.SOURCE: abeille_silver.load_silver,
+    alderan_silver.SOURCE: alderan_silver.load_silver,
     credit_agricole_silver.SOURCE: credit_agricole_silver.load_silver,
 }
 
@@ -106,10 +108,10 @@ def credit_agricole_upload(text: str) -> Upload:
     return Upload("synthesis.json", text.encode())
 
 
-def abeille_upload(filename: str, content: bytes) -> Upload:
+def pdf_upload(filename: str, content: bytes) -> Upload:
     if not content.startswith(b"%PDF"):
         raise InvalidUploadError("Le fichier n'est pas un PDF")
-    return Upload(Path(filename).name or "releve.pdf", content)
+    return Upload(Path(filename).name or "document.pdf", content)
 
 
 class Runner:
