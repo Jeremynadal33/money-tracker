@@ -5,11 +5,13 @@ from enum import StrEnum
 
 from money_tracker_backend.gold.builders import (
     abeille,
+    alderan,
     credit_agricole,
     inter_gestion,
     mon_petit_placement,
 )
 
+ALDERAN_WALLET_URL = "https://falcon.alderan.fr/associate/my-wallet"
 CREDIT_AGRICOLE_SYNTHESIS_URL = (
     "https://espace-client.credit-agricole.fr/bff/api/synthesis/contract/data"
     "?code_grande_famille=COMPTES&code_grande_famille=EPARGNE"
@@ -73,6 +75,21 @@ SOURCES = {
                 "Se connecter à l'espace client Abeille Assurances.",
                 "Télécharger le relevé de situation le plus récent (PDF).",
                 "Déposer le PDF ci-dessous.",
+            ],
+        ),
+        SourceSpec(
+            name=alderan.SOURCE,
+            label=alderan.PROVIDER,
+            mode=UpdateMode.UPLOAD,
+            max_age_days=100,
+            procedure=[
+                f"Se connecter à Alderan Falcon : {ALDERAN_WALLET_URL}",
+                "Cliquer sur « Générer mon attestation de détention » (PDF).",
+                "Déposer le PDF ci-dessous.",
+                (
+                    "À refaire après chaque souscription ou cession de parts ; "
+                    "les dividendes ne figurent pas dans l'attestation."
+                ),
             ],
         ),
         SourceSpec(
