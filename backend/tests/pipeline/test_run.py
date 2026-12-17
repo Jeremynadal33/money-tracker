@@ -19,8 +19,8 @@ from money_tracker_backend.pipeline.run import (
     InvalidUploadError,
     Runner,
     SourceBusyError,
-    abeille_upload,
     credit_agricole_upload,
+    pdf_upload,
     update_source,
 )
 from tests.sources.credit_agricole.fixtures import SYNTHESIS_JSON
@@ -70,10 +70,10 @@ def test_invalid_json_is_refused() -> None:
         credit_agricole_upload("<html>")
 
 
-def test_abeille_upload_must_be_a_pdf() -> None:
+def test_pdf_upload_must_be_a_pdf() -> None:
     with pytest.raises(InvalidUploadError, match="PDF"):
-        abeille_upload("releve.pdf", b"not a pdf")
-    assert abeille_upload("../../releve.pdf", b"%PDF-1.7").filename == "releve.pdf"
+        pdf_upload("releve.pdf", b"not a pdf")
+    assert pdf_upload("../../releve.pdf", b"%PDF-1.7").filename == "releve.pdf"
 
 
 def test_fetchable_source_uses_its_fetcher(
