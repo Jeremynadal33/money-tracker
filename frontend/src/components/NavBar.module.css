@@ -81,3 +81,64 @@
     border-radius: var(--radius-control);
     background: var(--color-surface);
 }
+
+.links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+@media (max-width: 760px) {
+    .bar {
+        position: static;
+    }
+
+    .inner {
+        height: auto;
+        flex-wrap: wrap;
+        gap: 10px 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .name {
+        font-size: 22px;
+    }
+
+    .spacer {
+        display: none;
+    }
+
+    .logout {
+        order: 2;
+        margin-left: auto;
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    .links {
+        order: 3;
+        width: 100%;
+        gap: 20px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        white-space: nowrap;
+    }
+
+    .link {
+        padding: 8px 0;
+        flex: none;
+    }
+
+    .controls {
+        order: 4;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .select {
+        flex: 1;
+        min-width: 0;
+        min-height: 36px;
+    }
+}

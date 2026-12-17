@@ -27,16 +27,18 @@ export function NavBar() {
                     <span className={styles.logo}>€</span>
                     <span className={styles.name}>Patrimoine</span>
                 </Link>
-                {LINKS.map((link) => (
-                    <NavLink
-                        key={link.to}
-                        to={{ pathname: link.to, search }}
-                        end={link.to === "/"}
-                        className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}
-                    >
-                        {link.label}
-                    </NavLink>
-                ))}
+                <div className={styles.links}>
+                    {LINKS.map((link) => (
+                        <NavLink
+                            key={link.to}
+                            to={{ pathname: link.to, search }}
+                            end={link.to === "/"}
+                            className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}
+                        >
+                            {link.label}
+                        </NavLink>
+                    ))}
+                </div>
                 <span className={styles.spacer} />
                 <div className={styles.controls}>
                     <select
@@ -61,10 +63,10 @@ export function NavBar() {
                         ]}
                         onChange={(valuation) => setFilters({ valuation })}
                     />
-                    <Button variant="secondary" onClick={() => void logout()}>
-                        Déconnexion
-                    </Button>
                 </div>
+                <Button variant="secondary" className={styles.logout} onClick={() => void logout()}>
+                    Déconnexion
+                </Button>
             </nav>
         </header>
     );

@@ -4,3 +4,9 @@
     border-radius: var(--radius-card);
     padding: 28px;
 }
+
+@media (max-width: 760px) {
+    .card {
+        padding: 18px;
+    }
+}

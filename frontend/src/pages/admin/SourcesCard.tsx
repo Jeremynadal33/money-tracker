@@ -41,7 +41,7 @@ export function SourcesCard({ running }: { running: Set<string> }) {
     return (
         <Card>
             <h2 style={{ fontSize: 26, marginBottom: 12 }}>Sources</h2>
-            <table className="table">
+            <table className="table cards">
                 <thead>
                     <tr>
                         <th>Source</th>
@@ -55,17 +55,19 @@ export function SourcesCard({ running }: { running: Set<string> }) {
                 <tbody>
                     {sources.data?.map((source) => (
                         <tr key={source.name}>
-                            <td>{source.label}</td>
-                            <td>{formatDate(source.valued_on)}</td>
                             <td>
+                                <strong>{source.label}</strong>
+                            </td>
+                            <td data-label="Données au">{formatDate(source.valued_on)}</td>
+                            <td data-label="Fraîcheur">
                                 <Age source={source} />
                                 <span className="muted"> / {source.max_age_days} j</span>
                             </td>
-                            <td>{formatDateTime(source.last_landed_at)}</td>
-                            <td>
+                            <td data-label="Dernier import">{formatDateTime(source.last_landed_at)}</td>
+                            <td data-label="Exécution">
                                 <RunBadge run={source.last_run} />
                             </td>
-                            <td className="num">
+                            <td className="num actions">
                                 {source.mode === "fetch" ? (
                                     <div className="toolbar" style={{ justifyContent: "flex-end" }}>
                                         <Button

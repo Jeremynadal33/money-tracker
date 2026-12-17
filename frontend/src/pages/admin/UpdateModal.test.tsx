@@ -50,3 +50,16 @@ test("shows why the server refused the paste", async () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("JSON invalide");
 });
+
+test("fills the field from the clipboard button", async () => {
+    mockApi({ "GET /api/v1/auth/me": () => ({ status: 204 }) });
+    const readText = vi.fn().mockResolvedValue('{"a": 1}');
+    Object.defineProperty(navigator, "clipboard", { value: { readText }, configurable: true });
+    try {
+        renderPage(<UpdateModal source={SOURCE} onClose={vi.fn()} />);
+        await userEvent.click(screen.getByRole("button", { name: "Coller depuis le presse-papiers" }));
+        expect(screen.getByLabelText("JSON de la synthèse")).toHaveValue('{"a": 1}');
+    } finally {
+        Reflect.deleteProperty(navigator, "clipboard");
+    }
+});
