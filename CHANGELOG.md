@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/Jeremynadal33/money-tracker/compare/v0.1.1...v0.2.0) (2026-12-18)
+
+
+### Features
+
+* **alderan:** ingest holding attestations (SCPI Comète) ([#7](https://github.com/Jeremynadal33/money-tracker/issues/7)) ([f448ab6](https://github.com/Jeremynadal33/money-tracker/commit/f448ab62669a86febfded772d26551683e4c1219))
+* **arkea-reim:** fetch the associate area (SCPI Transitions Europe) ([#8](https://github.com/Jeremynadal33/money-tracker/issues/8)) ([ace6f83](https://github.com/Jeremynadal33/money-tracker/commit/ace6f83d5099bead803f8302a0a4248deff4c9a0))
+* **frontend:** make the app mobile friendly ([#10](https://github.com/Jeremynadal33/money-tracker/issues/10)) ([ccf3ee9](https://github.com/Jeremynadal33/money-tracker/commit/ccf3ee93a4f743b1a17545302e4971c0fe64a743))
+* **loans:** track loans, net worth and early repayments ([#14](https://github.com/Jeremynadal33/money-tracker/issues/14)) ([e1b578f](https://github.com/Jeremynadal33/money-tracker/commit/e1b578f9765b4536494b2d113e447b7dfdf4797a))
+* **ownership:** require shares of a contract to total 100% ([#11](https://github.com/Jeremynadal33/money-tracker/issues/11)) ([65fe564](https://github.com/Jeremynadal33/money-tracker/commit/65fe56429cd78c95a32dd9b53be101812659f0e8))
+
 ## [0.1.1](https://github.com/Jeremynadal33/money-tracker/compare/v0.1.0...v0.1.1) (2026-12-13)
 
 
