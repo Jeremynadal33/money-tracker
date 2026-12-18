@@ -10,6 +10,7 @@ import type {
     Owner,
     Ownership,
     OwnershipPayload,
+    Prepayment,
     ReferenceRow,
     Run,
     Source,
@@ -43,6 +44,10 @@ export const fetchContributions = (owner: string, period: "month" | "year", grou
 export const fetchLoans = (owner: string) => request<Loan[]>(`/portfolio/loans${query({ owner })}`);
 export const fetchLoanSchedule = (key: string, owner: string) =>
     request<Installment[]>(`/portfolio/loans/${encodeURIComponent(key)}/schedule${query({ owner })}`);
+export const fetchPrepayment = (key: string, amountCents: number, on: string) =>
+    request<Prepayment>(
+        `/portfolio/loans/${encodeURIComponent(key)}/prepayment${query({ amount_cents: String(amountCents), on })}`,
+    );
 export const fetchContracts = (f: Filters) => request<Contract[]>(`/contracts${query(f)}`);
 export const fetchContract = (key: string, f: Filters) =>
     request<ContractDetail>(`/contracts/${encodeURIComponent(key)}${query(f)}`);

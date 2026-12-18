@@ -205,3 +205,35 @@ def test_loan_follows_the_owner_share(logged_in: TestClient, db: Session) -> Non
     ).json()[0]
 
     assert half["outstanding_cents"] == round(household["outstanding_cents"] / 2)
+
+
+def test_prepayment_simulation(logged_in: TestClient, db: Session) -> None:
+    _loan(db)
+
+    response = logged_in.get(
+        "/api/v1/portfolio/loans/scpi/prepayment", params={"amount_cents": 2_000_000}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["penalty_cents"] == 20_000
+    assert body["net_saving_cents"] == body["interest_saved_cents"] - 20_000
+    assert body["months_saved"] > 0
+
+
+def test_prepayment_above_the_balance_is_refused(
+    logged_in: TestClient, db: Session
+) -> None:
+    _loan(db)
+
+    response = logged_in.get(
+        "/api/v1/portfolio/loans/scpi/prepayment", params={"amount_cents": 999_999_999}
+    )
+
+    assert response.status_code == 422
+    assert (
+        logged_in.get(
+            "/api/v1/portfolio/loans/nope/prepayment", params={"amount_cents": 1_000}
+        ).status_code
+        == 404
+    )

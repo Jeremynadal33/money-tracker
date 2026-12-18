@@ -77,3 +77,40 @@ test("explains how to add a loan when there is none", async () => {
 
     expect(await screen.findByText(/Aucun crédit/)).toBeInTheDocument();
 });
+
+test("simulates an early repayment against the SCPI return", async () => {
+    const calls = mockApi({
+        "GET /api/v1/auth/me": () => ({ status: 204 }),
+        [`GET /api/v1/portfolio/loans${owner}`]: () => ({ status: 200, body: [LOAN] }),
+        "GET /api/v1/portfolio/summary?owner=household&valuation=withdrawal": () => ({
+            status: 200,
+            body: {
+                by_envelope: [{ key: "scpi", value_cents: 1, share_percent: "100", rate_percent: "4", coverage_percent: "100" }],
+            },
+        }),
+        [`GET /api/v1/portfolio/loans/scpi/prepayment?amount_cents=2000000&on=${new Date().toISOString().slice(0, 10)}`]: () => ({
+            status: 200,
+            body: {
+                amount_cents: 2_000_000,
+                on: "2026-12-18",
+                balance_before_cents: 9_900_000,
+                balance_after_cents: 7_900_000,
+                new_end_on: "2046-01-15",
+                months_saved: 66,
+                interest_saved_cents: 3_000_000,
+                penalty_cents: 20_000,
+                net_saving_cents: 2_980_000,
+            },
+        }),
+    });
+    renderPage(<LoansPage />);
+
+    const amount = await screen.findByLabelText("Montant remboursé");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "20000");
+    await userEvent.click(screen.getByRole("button", { name: "Simuler" }));
+
+    expect(await screen.findByText("66 mois gagnés")).toBeInTheDocument();
+    expect(screen.getByText(/29\s800\s€/)).toBeInTheDocument();
+    expect(calls.length).toBeGreaterThan(0);
+});

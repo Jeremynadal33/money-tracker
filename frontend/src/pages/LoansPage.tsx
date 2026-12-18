@@ -8,6 +8,7 @@ import { Kpi } from "@/components/Kpi";
 import kpiStyles from "@/components/Kpi.module.css";
 import { formatDate, formatEuros, formatPercent, formatPreciseEuros } from "@/lib/format";
 import { useFilters } from "@/state/filters";
+import { PrepaymentSimulator } from "./PrepaymentSimulator";
 import styles from "./LoansPage.module.css";
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -83,6 +84,7 @@ function LoanCard({ loan, owner }: { loan: Loan; owner: string }) {
                 {open ? "Masquer l'échéancier" : "Voir l'échéancier"}
             </Button>
             {open && <Schedule loanKey={loan.key} owner={owner} paid={loan.payments_made} />}
+            <PrepaymentSimulator loan={loan} />
         </Card>
     );
 }

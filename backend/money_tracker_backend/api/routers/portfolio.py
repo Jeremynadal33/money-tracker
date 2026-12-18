@@ -1,8 +1,10 @@
 from datetime import date
 from decimal import Decimal
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 
+from money_tracker_backend import loans as loan_math
 from money_tracker_backend import portfolio
 from money_tracker_backend.api.dependencies import Authenticated, SessionDep
 from money_tracker_backend.api.query import (
@@ -20,6 +22,7 @@ from money_tracker_backend.api.schemas import (
     InstallmentOut,
     LoanOut,
     NextInstallmentOut,
+    PrepaymentOut,
     SummaryOut,
 )
 from money_tracker_backend.freshness import SOURCES, age, latest_valuations
@@ -191,4 +194,27 @@ def loan_schedule(
                 )
                 for item in view.schedule.installments
             ]
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
+@router.get("/loans/{key}/prepayment")
+def loan_prepayment(
+    key: str,
+    session: SessionDep,
+    amount_cents: Annotated[int, Query(gt=0)],
+    on: date | None = None,
+) -> PrepaymentOut:
+    """Simulates an early repayment of the whole loan, whatever the owner's share."""
+    day = on or date.today()
+    for view in portfolio.loan_views(session, portfolio.HOUSEHOLD, day):
+        if view.loan.loan_key == key:
+            try:
+                result = loan_math.prepay(view.schedule, day, amount_cents)
+            except ValueError as error:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
+                ) from error
+            return PrepaymentOut(
+                **result.__dict__, net_saving_cents=result.net_saving_cents
+            )
     raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")

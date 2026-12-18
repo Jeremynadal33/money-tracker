@@ -71,3 +71,65 @@ def test_insurance_is_paid_on_top_without_changing_the_balance() -> None:
 def test_add_months_clamps_to_month_end() -> None:
     assert add_months(date(2026, 1, 31), 1) == date(2026, 2, 28)
     assert add_months(date(2026, 12, 15), 1) == date(2027, 1, 15)
+
+
+def test_prepayment_shortens_the_loan_and_saves_interest() -> None:
+    from money_tracker_backend.loans import prepay
+
+    schedule = Schedule(_loan())
+    today = date(2026, 12, 18)
+
+    result = prepay(schedule, today, 2_000_000)
+
+    assert result.balance_after_cents == result.balance_before_cents - 2_000_000
+    assert result.months_saved > 0
+    assert result.interest_saved_cents > 0
+    assert result.penalty_cents == 20_000
+    assert result.net_saving_cents == result.interest_saved_cents - 20_000
+
+
+def test_small_prepayment_has_no_penalty() -> None:
+    from money_tracker_backend.loans import prepay
+
+    result = prepay(Schedule(_loan()), date(2026, 12, 18), 1_000_000)
+
+    assert result.penalty_cents == 0
+
+
+def test_penalty_is_halved_in_the_last_year() -> None:
+    from money_tracker_backend.loans import prepay
+
+    schedule = Schedule(
+        _loan(
+            principal_cents=100_000_000, term_months=24, monthly_payment_cents=4_400_000
+        )
+    )
+
+    result = prepay(schedule, date(2027, 11, 20), 20_000_000)
+
+    assert result.penalty_cents == min(100_000, result.interest_saved_cents)
+    assert result.penalty_cents > 0
+
+
+def test_full_repayment_ends_the_loan() -> None:
+    from money_tracker_backend.loans import prepay
+
+    schedule = Schedule(_loan())
+    today = date(2026, 12, 18)
+
+    result = prepay(schedule, today, schedule.balance_on(today))
+
+    assert result.new_end_on is None
+    assert result.balance_after_cents == 0
+    assert result.months_saved == len(schedule.installments) - schedule.paid_count(
+        today
+    )
+
+
+def test_prepayment_beyond_the_balance_is_refused() -> None:
+    import pytest
+
+    from money_tracker_backend.loans import prepay
+
+    with pytest.raises(ValueError):
+        prepay(Schedule(_loan()), date(2026, 12, 18), 99_999_999)

@@ -211,3 +211,15 @@ class InstallmentOut(BaseModel):
     principal_cents: int
     insurance_cents: int
     balance_cents: int
+
+
+class PrepaymentOut(BaseModel):
+    amount_cents: int
+    on: date
+    balance_before_cents: int
+    balance_after_cents: int
+    new_end_on: date | None
+    months_saved: int
+    interest_saved_cents: int
+    penalty_cents: int
+    net_saving_cents: int

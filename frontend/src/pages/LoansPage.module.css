@@ -52,3 +52,10 @@
 .past {
     color: var(--color-text-muted);
 }
+
+.form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+}

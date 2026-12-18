@@ -98,3 +98,66 @@ class Schedule:
     def next_installment(self, on: date) -> Installment | None:
         paid = self.paid_count(on)
         return self.installments[paid] if paid < len(self.installments) else None
+
+
+# Early repayment terms of the CFCAL offer (art. 5.3): above 10 000 EUR repaid
+# within 12 months, an indemnity of 1 % (0,5 % in the last year of the loan),
+# never more than the interest saved. Installments stay the same, so the loan
+# ends sooner. Other repayments of the same 12 months are not tracked.
+PENALTY_THRESHOLD_CENTS = 1_000_000
+PENALTY_RATE_PERCENT = Decimal(1)
+PENALTY_RATE_LAST_YEAR_PERCENT = Decimal("0.5")
+
+
+@dataclass(frozen=True)
+class Prepayment:
+    amount_cents: int
+    on: date
+    balance_before_cents: int
+    balance_after_cents: int
+    new_end_on: date | None
+    months_saved: int
+    interest_saved_cents: int
+    penalty_cents: int
+
+    @property
+    def net_saving_cents(self) -> int:
+        return self.interest_saved_cents - self.penalty_cents
+
+
+def prepay(schedule: Schedule, on: date, amount_cents: int) -> Prepayment:
+    balance = schedule.balance_on(on)
+    if not 0 < amount_cents <= balance:
+        raise ValueError("The repayment must be positive and at most the balance")
+    paid = schedule.paid_count(on)
+    old_months = len(schedule.installments) - paid
+    old_interest = schedule.remaining_interest_cents(on)
+
+    remaining = balance - amount_cents
+    new_months = 0
+    new_interest = 0
+    while remaining > 0:
+        interest = monthly_interest(remaining, schedule.loan.annual_rate_percent)
+        payment = min(schedule.loan.monthly_payment_cents, remaining + interest)
+        remaining -= payment - interest
+        new_interest += interest
+        new_months += 1
+
+    interest_saved = old_interest - new_interest
+    penalty = 0
+    if amount_cents > PENALTY_THRESHOLD_CENTS:
+        rate = (
+            PENALTY_RATE_PERCENT if old_months > 12 else PENALTY_RATE_LAST_YEAR_PERCENT
+        )
+        due = int((Decimal(amount_cents) * rate / 100).to_integral_value(ROUND_HALF_UP))
+        penalty = min(due, interest_saved)
+    return Prepayment(
+        amount_cents=amount_cents,
+        on=on,
+        balance_before_cents=balance,
+        balance_after_cents=balance - amount_cents,
+        new_end_on=add_months(on, new_months) if new_months else None,
+        months_saved=old_months - new_months,
+        interest_saved_cents=interest_saved,
+        penalty_cents=penalty,
+    )

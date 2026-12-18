@@ -156,3 +156,15 @@ export type Installment = {
     insurance_cents: number;
     balance_cents: number;
 };
+
+export type Prepayment = {
+    amount_cents: number;
+    on: string;
+    balance_before_cents: number;
+    balance_after_cents: number;
+    new_end_on: string | null;
+    months_saved: number;
+    interest_saved_cents: number;
+    penalty_cents: number;
+    net_saving_cents: number;
+};
