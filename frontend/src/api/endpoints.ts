@@ -4,12 +4,16 @@ import type {
     ContractDetail,
     Contribution,
     HistoryPoint,
+    Installment,
     Issue,
+    Loan,
     Owner,
     Ownership,
     OwnershipPayload,
+    PrepaymentInput,
     ReferenceRow,
     Run,
+    Simulation,
     Source,
     Summary,
     Support,
@@ -38,6 +42,14 @@ export const fetchHistory = (f: Filters, groupBy?: "provider" | "envelope") =>
     request<HistoryPoint[]>(`/portfolio/history${query({ ...f, group_by: groupBy })}`);
 export const fetchContributions = (owner: string, period: "month" | "year", groupBy: "provider" | "asset_class") =>
     request<Contribution[]>(`/portfolio/contributions${query({ owner, period, group_by: groupBy })}`);
+export const fetchLoans = (owner: string) => request<Loan[]>(`/portfolio/loans${query({ owner })}`);
+export const fetchLoanSchedule = (key: string, owner: string) =>
+    request<Installment[]>(`/portfolio/loans/${encodeURIComponent(key)}/schedule${query({ owner })}`);
+export const simulateLoan = (key: string, prepayments: PrepaymentInput[]) =>
+    request<Simulation>(`/portfolio/loans/${encodeURIComponent(key)}/simulation`, {
+        method: "POST",
+        ...json({ prepayments }),
+    });
 export const fetchContracts = (f: Filters) => request<Contract[]>(`/contracts${query(f)}`);
 export const fetchContract = (key: string, f: Filters) =>
     request<ContractDetail>(`/contracts/${encodeURIComponent(key)}${query(f)}`);

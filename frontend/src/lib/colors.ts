@@ -42,3 +42,5 @@ export const providerColor = (key: string) => pick(PROVIDER_SLOTS, key);
 export const envelopeColor = (key: string) => pick(ENVELOPE_SLOTS, key);
 export const VALUE_COLOR = SERIES[0];
 export const INVESTED_COLOR = "#6e665c";
+export const NET_COLOR = SERIES[5];
+export const DEBT_COLOR = SERIES[7];

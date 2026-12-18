@@ -7,6 +7,7 @@ import { ContractDetailPage } from "@/pages/ContractDetailPage";
 import { ContractsPage } from "@/pages/ContractsPage";
 import { ContributionsPage } from "@/pages/ContributionsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { LoansPage } from "@/pages/LoansPage";
 import { LoginPage } from "@/pages/LoginPage";
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
                             <Route path="/versements" element={<ContributionsPage />} />
                             <Route path="/contrats" element={<ContractsPage />} />
                             <Route path="/contrats/:key" element={<ContractDetailPage />} />
+                            <Route path="/credits" element={<LoansPage />} />
                             <Route path="/admin" element={<AdminPage />} />
                         </Route>
                     </Route>

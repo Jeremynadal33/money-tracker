@@ -14,6 +14,8 @@ const group = (key: string, value: number) => ({
 const SUMMARY = {
     valued_on: "2026-12-12",
     total_cents: 2_000_000,
+    liabilities_cents: 0,
+    net_cents: 2_000_000,
     invested_cents: 1_800_000,
     gain_cents: 200_000,
     rate_percent: "4.2",
@@ -50,4 +52,21 @@ test("warns about stale sources", async () => {
     renderPage(<DashboardPage />);
 
     expect(await screen.findByRole("status")).toHaveTextContent("Abeille (72 j)");
+});
+
+test("shows gross and net worth when a loan is outstanding", async () => {
+    mockApi({
+        "GET /api/v1/auth/me": () => ({ status: 204 }),
+        [`GET /api/v1/portfolio/summary${query}`]: () => ({
+            status: 200,
+            body: { ...SUMMARY, liabilities_cents: 500_000, net_cents: 1_500_000 },
+        }),
+        [`GET /api/v1/portfolio/history${query}`]: () => ({ status: 200, body: [] }),
+    });
+
+    renderPage(<DashboardPage />);
+
+    expect(await screen.findByText("Patrimoine brut")).toBeInTheDocument();
+    expect(screen.getByText("Patrimoine net")).toBeInTheDocument();
+    expect(screen.getByText(/15\s000\s€/)).toBeInTheDocument();
 });

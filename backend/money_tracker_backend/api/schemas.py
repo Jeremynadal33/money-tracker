@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from money_tracker_backend.loans import PrepaymentMode
 from money_tracker_backend.models import (
     AssetClass,
     Envelope,
@@ -34,6 +35,8 @@ class FreshnessOut(BaseModel):
 class SummaryOut(BaseModel):
     valued_on: date | None
     total_cents: int
+    liabilities_cents: int
+    net_cents: int
     invested_cents: int
     gain_cents: int
     rate_percent: Decimal | None
@@ -48,6 +51,8 @@ class HistoryPointOut(BaseModel):
     day: date
     value_cents: int
     invested_cents: int
+    liabilities_cents: int
+    net_cents: int
     groups: dict[str, int]
 
 
@@ -170,3 +175,71 @@ class OwnershipIn(BaseModel):
 
 class OwnershipOut(OwnershipIn):
     id: int
+
+
+class NextInstallmentOut(BaseModel):
+    number: int
+    due_on: date
+    payment_cents: int
+    insurance_cents: int
+
+
+class LoanOut(BaseModel):
+    key: str
+    label: str
+    lender: str
+    funded_on: date
+    end_on: date
+    principal_cents: int
+    annual_rate_percent: Decimal
+    term_months: int
+    monthly_payment_cents: int
+    insurance_monthly_cents: int
+    share_percent: Decimal
+    outstanding_cents: int
+    repaid_percent: Decimal
+    remaining_interest_cents: int
+    total_interest_cents: int
+    payments_made: int
+    next_installment: NextInstallmentOut | None
+
+
+class InstallmentOut(BaseModel):
+    number: int
+    due_on: date
+    payment_cents: int
+    interest_cents: int
+    principal_cents: int
+    insurance_cents: int
+    balance_cents: int
+
+
+class PrepaymentIn(BaseModel):
+    on: date
+    amount_cents: int = Field(gt=0)
+    mode: PrepaymentMode
+
+
+class SimulationIn(BaseModel):
+    prepayments: list[PrepaymentIn] = Field(min_length=1, max_length=20)
+
+
+class AppliedPrepaymentOut(BaseModel):
+    on: date
+    amount_cents: int
+    mode: PrepaymentMode
+    balance_before_cents: int
+    balance_after_cents: int
+    monthly_payment_cents: int
+    remaining_months: int
+    penalty_cents: int
+
+
+class SimulationOut(BaseModel):
+    applied: list[AppliedPrepaymentOut]
+    original_end_on: date
+    new_end_on: date | None
+    months_saved: int
+    interest_saved_cents: int
+    penalty_cents: int
+    net_saving_cents: int

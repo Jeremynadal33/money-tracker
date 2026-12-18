@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { fetchHistory, fetchSummary } from "@/api/endpoints";
 import { BreakdownCard } from "@/components/BreakdownCard";
 import { Card } from "@/components/Card";
@@ -15,6 +15,7 @@ import styles from "./DashboardPage.module.css";
 
 export function DashboardPage() {
     const [filters] = useFilters();
+    const { search } = useLocation();
     const summary = useQuery({ queryKey: ["summary", filters], queryFn: () => fetchSummary(filters) });
     const history = useQuery({ queryKey: ["history", filters], queryFn: () => fetchHistory(filters) });
 
@@ -22,6 +23,7 @@ export function DashboardPage() {
     if (summary.isError) return <p role="alert">Impossible de charger le patrimoine : {summary.error.message}</p>;
     const data = summary.data;
     const stale = data.freshness.filter((source) => source.stale);
+    const hasDebt = data.liabilities_cents > 0;
     const gainPercent = data.invested_cents ? (data.gain_cents * 100) / data.invested_cents : null;
 
     return (
@@ -42,7 +44,23 @@ export function DashboardPage() {
             )}
 
             <div className={kpiStyles.row}>
-                <Kpi label="Patrimoine total" value={formatEuros(data.total_cents)} />
+                {hasDebt ? (
+                    <>
+                        <Kpi label="Patrimoine brut" value={formatEuros(data.total_cents)} />
+                        <Kpi
+                            label="Patrimoine net"
+                            value={formatEuros(data.net_cents)}
+                            hint={
+                                <>
+                                    Après {formatEuros(data.liabilities_cents)} de crédits restant dus —{" "}
+                                    <Link to={{ pathname: "/credits", search }}>détail</Link>
+                                </>
+                            }
+                        />
+                    </>
+                ) : (
+                    <Kpi label="Patrimoine total" value={formatEuros(data.total_cents)} />
+                )}
                 <Kpi
                     label="Versé"
                     value={formatEuros(data.invested_cents)}
@@ -69,7 +87,7 @@ export function DashboardPage() {
             </div>
 
             <Card>
-                <h2 className={styles.cardTitle}>Valeur et versements</h2>
+                <h2 className={styles.cardTitle}>{hasDebt ? "Brut, net et versements" : "Valeur et versements"}</h2>
                 <ValueChart points={history.data ?? []} />
             </Card>
 

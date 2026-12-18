@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createOwnership, fetchContracts, fetchOwners, updateOwnership } from "@/api/endpoints";
+import { createOwnership, fetchContracts, fetchLoans, fetchOwners, updateOwnership } from "@/api/endpoints";
 import type { Ownership } from "@/api/types";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -17,6 +17,7 @@ type Props = { ownership: Ownership | null; onSaved: () => void; onClose: () => 
 
 export function OwnershipForm({ ownership, onSaved, onClose }: Props) {
     const contracts = useQuery({ queryKey: ["contracts", ALL], queryFn: () => fetchContracts(ALL) });
+    const loans = useQuery({ queryKey: ["loans", ALL.owner], queryFn: () => fetchLoans(ALL.owner) });
     const owners = useQuery({ queryKey: ["owners"], queryFn: fetchOwners });
     const [contractKey, setContractKey] = useState(ownership?.contract_key ?? "");
     const [from, setFrom] = useState(ownership?.effective_from ?? "");
@@ -90,6 +91,11 @@ export function OwnershipForm({ ownership, onSaved, onClose }: Props) {
                         {contracts.data?.map((contract) => (
                             <option key={contract.key} value={contract.key}>
                                 {contract.provider} · {contract.label}
+                            </option>
+                        ))}
+                        {loans.data?.map((loan) => (
+                            <option key={loan.key} value={`loan:${loan.key}`}>
+                                Crédit · {loan.label}
                             </option>
                         ))}
                     </select>

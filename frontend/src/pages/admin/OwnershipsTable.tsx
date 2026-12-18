@@ -19,6 +19,7 @@ export function OwnershipsTable({ help }: { help?: string }) {
     const remove = useMutation({ mutationFn: deleteOwnership, onSuccess: refreshAll });
 
     const contractLabel = (key: string) => {
+        if (key.startsWith("loan:")) return `Crédit · ${key.slice("loan:".length)}`;
         const contract = contracts.data?.find((c) => c.key === key);
         return contract ? `${contract.provider} · ${contract.label}` : key;
     };
