@@ -11,6 +11,7 @@ const LINKS = [
     { to: "/", label: "Tableau de bord" },
     { to: "/versements", label: "Versements" },
     { to: "/contrats", label: "Contrats" },
+    { to: "/credits", label: "Crédits" },
     { to: "/admin", label: "Admin" },
 ];
 

@@ -1,8 +1,8 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDate, formatEuros } from "@/lib/format";
-import { INVESTED_COLOR, VALUE_COLOR } from "@/lib/colors";
+import { INVESTED_COLOR, NET_COLOR, VALUE_COLOR } from "@/lib/colors";
 
-type Point = { day: string; value_cents: number; invested_cents: number | null };
+type Point = { day: string; value_cents: number; invested_cents: number | null; net_cents?: number; liabilities_cents?: number };
 
 const compactEuros = new Intl.NumberFormat("fr-FR", {
     style: "currency",
@@ -13,6 +13,7 @@ const compactEuros = new Intl.NumberFormat("fr-FR", {
 
 /** Value against the money paid in: the gap between both lines is the gain. */
 export function ValueChart({ points, height = 280 }: { points: Point[]; height?: number }) {
+    const hasDebt = points.some((point) => (point.liabilities_cents ?? 0) > 0);
     if (points.length < 2) {
         return <p className="muted">Pas encore assez d'historique pour tracer une courbe.</p>;
     }
@@ -40,7 +41,7 @@ export function ValueChart({ points, height = 280 }: { points: Point[]; height?:
                 />
                 <Legend iconType="plainline" />
                 <Line
-                    name="Valeur"
+                    name={hasDebt ? "Brut" : "Valeur"}
                     type="stepAfter"
                     dataKey="value_cents"
                     stroke={VALUE_COLOR}
@@ -58,6 +59,17 @@ export function ValueChart({ points, height = 280 }: { points: Point[]; height?:
                     dot={false}
                     isAnimationActive={false}
                 />
+                {hasDebt && (
+                    <Line
+                        name="Net"
+                        type="stepAfter"
+                        dataKey="net_cents"
+                        stroke={NET_COLOR}
+                        strokeWidth={2}
+                        dot={false}
+                        isAnimationActive={false}
+                    />
+                )}
             </LineChart>
         </ResponsiveContainer>
     );
