@@ -9,6 +9,7 @@ import styles from "./NavBar.module.css";
 
 const LINKS = [
     { to: "/", label: "Tableau de bord" },
+    { to: "/patrimoine-net", label: "Patrimoine net" },
     { to: "/versements", label: "Versements" },
     { to: "/contrats", label: "Contrats" },
     { to: "/admin", label: "Admin" },

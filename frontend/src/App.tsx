@@ -8,6 +8,7 @@ import { ContractsPage } from "@/pages/ContractsPage";
 import { ContributionsPage } from "@/pages/ContributionsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { NetWorthPage } from "@/pages/NetWorthPage";
 
 export function App() {
     return (
@@ -18,6 +19,7 @@ export function App() {
                     <Route element={<RequireAuth />}>
                         <Route element={<AppLayout />}>
                             <Route path="/" element={<DashboardPage />} />
+                            <Route path="/patrimoine-net" element={<NetWorthPage />} />
                             <Route path="/versements" element={<ContributionsPage />} />
                             <Route path="/contrats" element={<ContractsPage />} />
                             <Route path="/contrats/:key" element={<ContractDetailPage />} />
