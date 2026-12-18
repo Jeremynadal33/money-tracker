@@ -24,7 +24,7 @@ from money_tracker_backend.models import (
     ReturnMethod,
     Valuation,
 )
-from money_tracker_backend.reference.periods import in_effect
+from money_tracker_backend.reference.ownership import shares_in_effect
 
 HOUSEHOLD = "household"
 _HUNDRED = Decimal(100)
@@ -50,11 +50,10 @@ class Ownership:
         rows = self.rows.get(contract_key)
         if not rows:
             return Decimal(1 if self.owner_id == self.default_owner_id else 0)
-        by_owner = defaultdict(list)
-        for row in rows:
-            by_owner[row.owner_id].append(row)
-        row = in_effect(by_owner.get(self.owner_id, []), on)
-        return row.share_percent / _HUNDRED if row else Decimal(0)
+        for row in shares_in_effect(rows, on):
+            if row.owner_id == self.owner_id:
+                return row.share_percent / _HUNDRED
+        return Decimal(0)
 
 
 def scaled(amount: int, share: Decimal) -> int:
