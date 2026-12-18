@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from money_tracker_backend.models import (
     AssetClass,
@@ -152,3 +152,21 @@ class OwnerOut(BaseModel):
 
 class OwnerIn(BaseModel):
     name: str
+
+
+class ShareIn(BaseModel):
+    owner_id: int
+    share_percent: Decimal = Field(gt=0, le=100, max_digits=6, decimal_places=2)
+
+
+class OwnershipIn(BaseModel):
+    """One period of a contract with all its owners; the shares total 100 %."""
+
+    contract_key: str
+    effective_from: date
+    effective_to: date | None = None
+    shares: list[ShareIn] = Field(min_length=1)
+
+
+class OwnershipOut(OwnershipIn):
+    id: int

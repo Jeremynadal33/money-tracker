@@ -18,7 +18,7 @@ from money_tracker_backend.models import (
     Owner,
     ReferenceScheduledAllocation,
 )
-from money_tracker_backend.reference.csv_tables import ALL_TABLES, CsvTable
+from money_tracker_backend.reference.csv_tables import ALL_TABLES, OWNERSHIPS, CsvTable
 from money_tracker_backend.reference.periods import check_periods
 
 router = APIRouter(prefix="/admin", tags=["references"], dependencies=[Authenticated])
@@ -36,6 +36,15 @@ def _table(name: str) -> CsvTable:
     if table is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     return table
+
+
+def _editable_table(name: str) -> CsvTable:
+    """Ownership rows only change by contract, see the ownerships router."""
+    if name == OWNERSHIPS.name:
+        raise HTTPException(
+            status.HTTP_405_METHOD_NOT_ALLOWED, "Utiliser /admin/ownerships"
+        )
+    return _table(name)
 
 
 def _allocations(session: Session, payment_id: int) -> list[dict]:
@@ -117,7 +126,7 @@ def list_rows(name: str, session: SessionDep) -> list[dict[str, Any]]:
     dependencies=[OriginCheck],
 )
 def create_row(name: str, body: dict[str, Any], session: SessionDep) -> dict[str, Any]:
-    table = _table(name)
+    table = _editable_table(name)
     allocations = body.pop("allocations", None)
     body.pop("id", None)
     row = _validate(table, body)
@@ -135,7 +144,7 @@ def create_row(name: str, body: dict[str, Any], session: SessionDep) -> dict[str
 def update_row(
     name: str, row_id: int, body: dict[str, Any], session: SessionDep
 ) -> dict[str, Any]:
-    table = _table(name)
+    table = _editable_table(name)
     row = session.get(table.model, row_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
@@ -158,7 +167,7 @@ def update_row(
     dependencies=[OriginCheck],
 )
 def delete_row(name: str, row_id: int, session: SessionDep) -> None:
-    table = _table(name)
+    table = _editable_table(name)
     row = session.get(table.model, row_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
