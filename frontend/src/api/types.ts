@@ -112,3 +112,6 @@ export type Issue = { contract_key: string | null; kind: string; message: string
 export type Support = { support: string; asset_class: string; value_cents: number };
 export type Owner = { id: number; name: string; is_default: boolean };
 export type ReferenceRow = Record<string, unknown> & { id: number };
+export type Share = { owner_id: number; share_percent: string };
+export type OwnershipPayload = { contract_key: string; effective_from: string; effective_to: string | null; shares: Share[] };
+export type Ownership = OwnershipPayload & { id: number };

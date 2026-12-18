@@ -18,6 +18,7 @@ import fieldStyles from "@/components/Field.module.css";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { formatDate, formatEuros, formatPreciseEuros } from "@/lib/format";
 import { ASSET_CLASS_LABELS, labelOf } from "@/lib/labels";
+import { OwnershipsTable } from "./OwnershipsTable";
 import { ReferenceForm } from "./ReferenceForm";
 import { TABLES, type FieldSpec, type TableSpec } from "./referenceTables";
 
@@ -265,7 +266,13 @@ export function ReferencesCard() {
                     onChange={setTab}
                 />
                 {tab === "ownerships" && <OwnersPanel />}
-                {spec ? <ReferenceTable key={spec.name} spec={spec} /> : <SupportsTable />}
+                {tab === "ownerships" ? (
+                    <OwnershipsTable help={spec?.help} />
+                ) : spec ? (
+                    <ReferenceTable key={spec.name} spec={spec} />
+                ) : (
+                    <SupportsTable />
+                )}
             </div>
         </Card>
     );

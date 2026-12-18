@@ -64,12 +64,7 @@ export const TABLES: TableSpec[] = [
     {
         name: "ownerships",
         label: "Quotes-parts",
-        help: "Un contrat sans quote-part appartient à 100 % au titulaire par défaut.",
-        fields: [
-            { name: "contract_key", label: "Contrat", type: "contract" },
-            { name: "owner_id", label: "Titulaire", type: "owner" },
-            { name: "share_percent", label: "Part (%)", type: "decimal" },
-            ...PERIOD,
-        ],
+        help: "Un contrat sans quote-part appartient à 100 % au titulaire par défaut. Les parts des titulaires d'un contrat totalisent toujours 100 %.",
+        fields: [],
     },
 ];

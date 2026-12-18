@@ -6,6 +6,8 @@ import type {
     HistoryPoint,
     Issue,
     Owner,
+    Ownership,
+    OwnershipPayload,
     ReferenceRow,
     Run,
     Source,
@@ -64,3 +66,10 @@ export const updateReference = (table: string, id: number, row: Record<string, u
 export const deleteReference = (table: string, id: number) =>
     request(`/admin/references/${table}/${id}`, { method: "DELETE" });
 export const exportUrl = (table: string) => `/api/v1/admin/references/${table}/export`;
+
+export const fetchOwnerships = () => request<Ownership[]>("/admin/ownerships");
+export const createOwnership = (body: OwnershipPayload) =>
+    request<Ownership>("/admin/ownerships", { method: "POST", ...json(body) });
+export const updateOwnership = (id: number, body: OwnershipPayload) =>
+    request<Ownership>(`/admin/ownerships/${id}`, { method: "PUT", ...json(body) });
+export const deleteOwnership = (id: number) => request(`/admin/ownerships/${id}`, { method: "DELETE" });
