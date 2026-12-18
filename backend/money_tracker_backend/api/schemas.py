@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from money_tracker_backend.loans import PrepaymentMode
 from money_tracker_backend.models import (
     AssetClass,
     Envelope,
@@ -213,11 +214,30 @@ class InstallmentOut(BaseModel):
     balance_cents: int
 
 
-class PrepaymentOut(BaseModel):
-    amount_cents: int
+class PrepaymentIn(BaseModel):
     on: date
+    amount_cents: int = Field(gt=0)
+    mode: PrepaymentMode
+
+
+class SimulationIn(BaseModel):
+    prepayments: list[PrepaymentIn] = Field(min_length=1, max_length=20)
+
+
+class AppliedPrepaymentOut(BaseModel):
+    on: date
+    amount_cents: int
+    mode: PrepaymentMode
     balance_before_cents: int
     balance_after_cents: int
+    monthly_payment_cents: int
+    remaining_months: int
+    penalty_cents: int
+
+
+class SimulationOut(BaseModel):
+    applied: list[AppliedPrepaymentOut]
+    original_end_on: date
     new_end_on: date | None
     months_saved: int
     interest_saved_cents: int

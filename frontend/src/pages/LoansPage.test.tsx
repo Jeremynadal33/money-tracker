@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockApi } from "@/test/mockApi";
 import { renderPage } from "@/test/render";
@@ -78,7 +78,7 @@ test("explains how to add a loan when there is none", async () => {
     expect(await screen.findByText(/Aucun crédit/)).toBeInTheDocument();
 });
 
-test("simulates an early repayment against the SCPI return", async () => {
+test("simulates several repayments, each with its own effect", async () => {
     const calls = mockApi({
         "GET /api/v1/auth/me": () => ({ status: 204 }),
         [`GET /api/v1/portfolio/loans${owner}`]: () => ({ status: 200, body: [LOAN] }),
@@ -88,29 +88,54 @@ test("simulates an early repayment against the SCPI return", async () => {
                 by_envelope: [{ key: "scpi", value_cents: 1, share_percent: "100", rate_percent: "4", coverage_percent: "100" }],
             },
         }),
-        [`GET /api/v1/portfolio/loans/scpi/prepayment?amount_cents=2000000&on=${new Date().toISOString().slice(0, 10)}`]: () => ({
+        "POST /api/v1/portfolio/loans/scpi/simulation": () => ({
             status: 200,
             body: {
-                amount_cents: 2_000_000,
-                on: "2026-12-18",
-                balance_before_cents: 9_900_000,
-                balance_after_cents: 7_900_000,
-                new_end_on: "2046-01-15",
-                months_saved: 66,
+                applied: [
+                    {
+                        on: "2026-12-18",
+                        amount_cents: 2_000_000,
+                        mode: "payment",
+                        balance_before_cents: 9_900_000,
+                        balance_after_cents: 7_900_000,
+                        monthly_payment_cents: 48_000,
+                        remaining_months: 237,
+                        penalty_cents: 20_000,
+                    },
+                    {
+                        on: "2027-06-18",
+                        amount_cents: 500_000,
+                        mode: "duration",
+                        balance_before_cents: 7_800_000,
+                        balance_after_cents: 7_300_000,
+                        monthly_payment_cents: 48_000,
+                        remaining_months: 200,
+                        penalty_cents: 5_000,
+                    },
+                ],
+                original_end_on: "2046-09-15",
+                new_end_on: "2043-02-15",
+                months_saved: 43,
                 interest_saved_cents: 3_000_000,
-                penalty_cents: 20_000,
-                net_saving_cents: 2_980_000,
+                penalty_cents: 25_000,
+                net_saving_cents: 2_975_000,
             },
         }),
     });
     renderPage(<LoansPage />);
 
-    const amount = await screen.findByLabelText("Montant remboursé");
-    await userEvent.clear(amount);
-    await userEvent.type(amount, "20000");
+    await userEvent.click(await screen.findByRole("button", { name: "Ajouter un remboursement" }));
+    const modes = screen.getAllByRole("radiogroup", { name: /Effet du remboursement/ });
+    expect(modes).toHaveLength(2);
+    await userEvent.click(within(modes[0]).getByRole("radio", { name: "Réduire la mensualité" }));
     await userEvent.click(screen.getByRole("button", { name: "Simuler" }));
 
-    expect(await screen.findByText("66 mois gagnés")).toBeInTheDocument();
-    expect(screen.getByText(/29\s800\s€/)).toBeInTheDocument();
-    expect(calls.length).toBeGreaterThan(0);
+    expect(await screen.findByText("Mensualité réduite")).toBeInTheDocument();
+    expect(screen.getByText("Durée réduite")).toBeInTheDocument();
+    expect(screen.getByText(/29\s750\s€/)).toBeInTheDocument();
+    const post = calls.find((call) => call.init?.method === "POST");
+    expect(JSON.parse(String(post?.init?.body)).prepayments.map((p: { mode: string }) => p.mode)).toEqual([
+        "payment",
+        "duration",
+    ]);
 });

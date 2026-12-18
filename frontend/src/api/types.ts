@@ -157,11 +157,21 @@ export type Installment = {
     balance_cents: number;
 };
 
-export type Prepayment = {
-    amount_cents: number;
-    on: string;
+export type PrepaymentMode = "duration" | "payment";
+
+export type PrepaymentInput = { on: string; amount_cents: number; mode: PrepaymentMode };
+
+export type AppliedPrepayment = PrepaymentInput & {
     balance_before_cents: number;
     balance_after_cents: number;
+    monthly_payment_cents: number;
+    remaining_months: number;
+    penalty_cents: number;
+};
+
+export type Simulation = {
+    applied: AppliedPrepayment[];
+    original_end_on: string;
     new_end_on: string | null;
     months_saved: number;
     interest_saved_cents: number;

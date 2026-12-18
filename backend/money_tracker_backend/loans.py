@@ -8,7 +8,8 @@ from bisect import bisect_right
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from enum import StrEnum
 
 from money_tracker_backend.models import ReferenceLoan
 
@@ -100,64 +101,176 @@ class Schedule:
         return self.installments[paid] if paid < len(self.installments) else None
 
 
-# Early repayment terms of the CFCAL offer (art. 5.3): above 10 000 EUR repaid
-# within 12 months, an indemnity of 1 % (0,5 % in the last year of the loan),
-# never more than the interest saved. Installments stay the same, so the loan
-# ends sooner. Other repayments of the same 12 months are not tracked.
+# Early repayment terms of the CFCAL offer (art. 5.3): when more than 10 000 EUR
+# are repaid within 12 months, an indemnity of 1 % (0,5 % in the last year of
+# the loan) may be asked on the repayment, never more than the interest saved.
 PENALTY_THRESHOLD_CENTS = 1_000_000
 PENALTY_RATE_PERCENT = Decimal(1)
 PENALTY_RATE_LAST_YEAR_PERCENT = Decimal("0.5")
 
 
+class PrepaymentMode(StrEnum):
+    """What a partial repayment lowers: the duration (installment kept) or the installment."""
+
+    DURATION = "duration"
+    PAYMENT = "payment"
+
+
 @dataclass(frozen=True)
-class Prepayment:
-    amount_cents: int
+class PrepaymentRequest:
     on: date
+    amount_cents: int
+    mode: PrepaymentMode
+
+
+@dataclass(frozen=True)
+class AppliedPrepayment:
+    request: PrepaymentRequest
     balance_before_cents: int
     balance_after_cents: int
-    new_end_on: date | None
+    monthly_payment_cents: int
+    remaining_months: int
+    penalty_cents: int
+
+
+@dataclass(frozen=True)
+class Simulation:
+    applied: list[AppliedPrepayment]
+    installments: list[Installment]
     months_saved: int
     interest_saved_cents: int
     penalty_cents: int
+
+    @property
+    def end_on(self) -> date | None:
+        return self.installments[-1].due_on if self.installments else None
 
     @property
     def net_saving_cents(self) -> int:
         return self.interest_saved_cents - self.penalty_cents
 
 
-def prepay(schedule: Schedule, on: date, amount_cents: int) -> Prepayment:
-    balance = schedule.balance_on(on)
-    if not 0 < amount_cents <= balance:
-        raise ValueError("The repayment must be positive and at most the balance")
-    paid = schedule.paid_count(on)
-    old_months = len(schedule.installments) - paid
-    old_interest = schedule.remaining_interest_cents(on)
+def annuity(balance_cents: int, annual_rate_percent: Decimal, months: int) -> int:
+    """Constant installment clearing the balance in the given months, rounded up."""
+    rate = annual_rate_percent / _TWELVE_HUNDRED
+    if rate == 0:
+        raw = Decimal(balance_cents) / months
+    else:
+        raw = Decimal(balance_cents) * rate / (1 - (1 + rate) ** -months)
+    return int(raw.to_integral_value(ROUND_CEILING))
 
-    remaining = balance - amount_cents
-    new_months = 0
-    new_interest = 0
-    while remaining > 0:
-        interest = monthly_interest(remaining, schedule.loan.annual_rate_percent)
-        payment = min(schedule.loan.monthly_payment_cents, remaining + interest)
-        remaining -= payment - interest
-        new_interest += interest
-        new_months += 1
 
-    interest_saved = old_interest - new_interest
-    penalty = 0
-    if amount_cents > PENALTY_THRESHOLD_CENTS:
-        rate = (
-            PENALTY_RATE_PERCENT if old_months > 12 else PENALTY_RATE_LAST_YEAR_PERCENT
+def _clears(balance_cents: int, interest_cents: int, payment_cents: int) -> bool:
+    """The last installment may exceed the usual one by up to 1 %: it absorbs the rounding."""
+    return balance_cents + interest_cents <= payment_cents + payment_cents // 100
+
+
+def months_to_clear(
+    balance_cents: int, annual_rate_percent: Decimal, payment_cents: int
+) -> int:
+    months = 0
+    while balance_cents > 0:
+        interest = monthly_interest(balance_cents, annual_rate_percent)
+        if payment_cents <= interest:
+            raise ValueError("The installment does not cover the interest")
+        paid = (
+            balance_cents + interest
+            if _clears(balance_cents, interest, payment_cents)
+            else payment_cents
         )
-        due = int((Decimal(amount_cents) * rate / 100).to_integral_value(ROUND_HALF_UP))
-        penalty = min(due, interest_saved)
-    return Prepayment(
-        amount_cents=amount_cents,
-        on=on,
-        balance_before_cents=balance,
-        balance_after_cents=balance - amount_cents,
-        new_end_on=add_months(on, new_months) if new_months else None,
-        months_saved=old_months - new_months,
+        balance_cents -= paid - interest
+        months += 1
+    return months
+
+
+def simulate(schedule: Schedule, requests: list[PrepaymentRequest]) -> Simulation:
+    """Replays the loan with partial repayments, applied after the installments due that day."""
+    loan = schedule.loan
+    rate = loan.annual_rate_percent
+    pending = sorted(requests, key=lambda request: request.on)
+    if pending and pending[0].on < loan.effective_from:
+        raise ValueError("A repayment cannot precede the release of the funds")
+
+    balance = loan.principal_cents
+    payment = loan.monthly_payment_cents
+    installments: list[Installment] = []
+    applied: list[AppliedPrepayment] = []
+    repaid: list[tuple[date, int]] = []
+
+    def apply(request: PrepaymentRequest) -> None:
+        nonlocal balance, payment
+        if not 0 < request.amount_cents <= balance:
+            raise ValueError("A repayment must be positive and at most the balance")
+        months_before = months_to_clear(balance, rate, payment)
+        balance_before = balance
+        balance -= request.amount_cents
+        window_start = add_months(request.on, -12)
+        in_window = request.amount_cents + sum(
+            amount for day, amount in repaid if day > window_start
+        )
+        repaid.append((request.on, request.amount_cents))
+        penalty = 0
+        if in_window > PENALTY_THRESHOLD_CENTS:
+            percent = (
+                PENALTY_RATE_PERCENT
+                if months_before > 12
+                else PENALTY_RATE_LAST_YEAR_PERCENT
+            )
+            penalty = int(
+                (Decimal(request.amount_cents) * percent / 100).to_integral_value(
+                    ROUND_HALF_UP
+                )
+            )
+        if balance > 0 and request.mode == PrepaymentMode.PAYMENT:
+            payment = annuity(balance, rate, months_before)
+        applied.append(
+            AppliedPrepayment(
+                request=request,
+                balance_before_cents=balance_before,
+                balance_after_cents=balance,
+                monthly_payment_cents=payment,
+                remaining_months=months_to_clear(balance, rate, payment)
+                if balance
+                else 0,
+                penalty_cents=penalty,
+            )
+        )
+
+    number = 0
+    while balance > 0:
+        number += 1
+        due_on = add_months(loan.effective_from, number)
+        while pending and pending[0].on < due_on:
+            apply(pending.pop(0))
+        if balance == 0:
+            break
+        interest = monthly_interest(balance, rate)
+        if payment <= interest:
+            raise ValueError("The installment does not cover the interest")
+        paid = balance + interest if _clears(balance, interest, payment) else payment
+        balance -= paid - interest
+        installments.append(
+            Installment(
+                number=number,
+                due_on=due_on,
+                payment_cents=paid,
+                interest_cents=interest,
+                principal_cents=paid - interest,
+                insurance_cents=loan.insurance_monthly_cents,
+                balance_cents=balance,
+            )
+        )
+    if pending:
+        raise ValueError("A repayment comes after the end of the loan")
+
+    interest_saved = schedule.total_interest_cents - sum(
+        item.interest_cents for item in installments
+    )
+    penalty = min(sum(item.penalty_cents for item in applied), max(interest_saved, 0))
+    return Simulation(
+        applied=applied,
+        installments=installments,
+        months_saved=len(schedule.installments) - len(installments),
         interest_saved_cents=interest_saved,
         penalty_cents=penalty,
     )

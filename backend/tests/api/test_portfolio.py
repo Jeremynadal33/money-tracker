@@ -207,33 +207,40 @@ def test_loan_follows_the_owner_share(logged_in: TestClient, db: Session) -> Non
     assert half["outstanding_cents"] == round(household["outstanding_cents"] / 2)
 
 
-def test_prepayment_simulation(logged_in: TestClient, db: Session) -> None:
+def test_simulation_of_several_repayments(logged_in: TestClient, db: Session) -> None:
     _loan(db)
 
-    response = logged_in.get(
-        "/api/v1/portfolio/loans/scpi/prepayment", params={"amount_cents": 2_000_000}
+    response = logged_in.post(
+        "/api/v1/portfolio/loans/scpi/simulation",
+        json={
+            "prepayments": [
+                {"on": "2026-12-18", "amount_cents": 2_000_000, "mode": "payment"},
+                {"on": "2027-06-18", "amount_cents": 500_000, "mode": "duration"},
+            ]
+        },
     )
 
     assert response.status_code == 200
     body = response.json()
-    assert body["penalty_cents"] == 20_000
-    assert body["net_saving_cents"] == body["interest_saved_cents"] - 20_000
+    assert [a["mode"] for a in body["applied"]] == ["payment", "duration"]
+    assert body["applied"][0]["penalty_cents"] == 20_000
+    assert body["applied"][0]["monthly_payment_cents"] < 60_598
     assert body["months_saved"] > 0
-
-
-def test_prepayment_above_the_balance_is_refused(
-    logged_in: TestClient, db: Session
-) -> None:
-    _loan(db)
-
-    response = logged_in.get(
-        "/api/v1/portfolio/loans/scpi/prepayment", params={"amount_cents": 999_999_999}
+    assert (
+        body["net_saving_cents"] == body["interest_saved_cents"] - body["penalty_cents"]
     )
 
-    assert response.status_code == 422
+
+def test_invalid_simulation_is_refused(logged_in: TestClient, db: Session) -> None:
+    _loan(db)
+    url = "/api/v1/portfolio/loans/scpi/simulation"
+    too_much = {"on": "2026-12-18", "amount_cents": 999_999_999, "mode": "duration"}
+
+    assert logged_in.post(url, json={"prepayments": [too_much]}).status_code == 422
+    assert logged_in.post(url, json={"prepayments": []}).status_code == 422
     assert (
-        logged_in.get(
-            "/api/v1/portfolio/loans/nope/prepayment", params={"amount_cents": 1_000}
+        logged_in.post(
+            "/api/v1/portfolio/loans/nope/simulation", json={"prepayments": [too_much]}
         ).status_code
         == 404
     )

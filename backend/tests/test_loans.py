@@ -73,31 +73,95 @@ def test_add_months_clamps_to_month_end() -> None:
     assert add_months(date(2026, 12, 15), 1) == date(2027, 1, 15)
 
 
-def test_prepayment_shortens_the_loan_and_saves_interest() -> None:
-    from money_tracker_backend.loans import prepay
+def _request(on: date, amount_cents: int, mode: str = "duration"):
+    from money_tracker_backend.loans import PrepaymentMode, PrepaymentRequest
+
+    return PrepaymentRequest(on, amount_cents, PrepaymentMode(mode))
+
+
+def test_repayment_keeping_the_installment_shortens_the_loan() -> None:
+    from money_tracker_backend.loans import simulate
 
     schedule = Schedule(_loan())
-    today = date(2026, 12, 18)
 
-    result = prepay(schedule, today, 2_000_000)
+    result = simulate(schedule, [_request(date(2026, 12, 18), 2_000_000)])
 
-    assert result.balance_after_cents == result.balance_before_cents - 2_000_000
+    [applied] = result.applied
+    assert applied.monthly_payment_cents == 60_598
+    assert applied.balance_after_cents == applied.balance_before_cents - 2_000_000
     assert result.months_saved > 0
+    assert result.end_on < schedule.end_on
     assert result.interest_saved_cents > 0
     assert result.penalty_cents == 20_000
     assert result.net_saving_cents == result.interest_saved_cents - 20_000
 
 
-def test_small_prepayment_has_no_penalty() -> None:
-    from money_tracker_backend.loans import prepay
+def test_repayment_lowering_the_installment_keeps_the_end_date() -> None:
+    from money_tracker_backend.loans import simulate
 
-    result = prepay(Schedule(_loan()), date(2026, 12, 18), 1_000_000)
+    schedule = Schedule(_loan())
 
-    assert result.penalty_cents == 0
+    result = simulate(schedule, [_request(date(2026, 12, 18), 2_000_000, "payment")])
+
+    [applied] = result.applied
+    assert applied.monthly_payment_cents < 60_598
+    assert result.end_on == schedule.end_on
+    assert result.months_saved == 0
+    assert 0 < result.interest_saved_cents
+
+
+def test_both_modes_save_less_interest_when_the_installment_drops() -> None:
+    from money_tracker_backend.loans import simulate
+
+    schedule = Schedule(_loan())
+    day = date(2026, 12, 18)
+
+    duration = simulate(schedule, [_request(day, 2_000_000)])
+    payment = simulate(schedule, [_request(day, 2_000_000, "payment")])
+
+    assert duration.interest_saved_cents > payment.interest_saved_cents
+
+
+def test_several_repayments_are_replayed_in_date_order() -> None:
+    from money_tracker_backend.loans import simulate
+
+    schedule = Schedule(_loan())
+
+    result = simulate(
+        schedule,
+        [
+            _request(date(2028, 6, 1), 500_000),
+            _request(date(2026, 12, 18), 500_000, "payment"),
+        ],
+    )
+
+    first, second = result.applied
+    assert first.request.on < second.request.on
+    assert first.monthly_payment_cents < 60_598
+    assert second.monthly_payment_cents == first.monthly_payment_cents
+    assert second.balance_before_cents < first.balance_after_cents
+
+
+def test_threshold_is_counted_over_twelve_months() -> None:
+    from money_tracker_backend.loans import simulate
+
+    schedule = Schedule(_loan())
+
+    spread = simulate(
+        schedule,
+        [_request(date(2026, 12, 18), 600_000), _request(date(2027, 12, 18), 600_000)],
+    )
+    close = simulate(
+        schedule,
+        [_request(date(2026, 12, 18), 600_000), _request(date(2027, 6, 18), 600_000)],
+    )
+
+    assert [item.penalty_cents for item in spread.applied] == [0, 0]
+    assert [item.penalty_cents for item in close.applied] == [0, 6_000]
 
 
 def test_penalty_is_halved_in_the_last_year() -> None:
-    from money_tracker_backend.loans import prepay
+    from money_tracker_backend.loans import simulate
 
     schedule = Schedule(
         _loan(
@@ -105,31 +169,35 @@ def test_penalty_is_halved_in_the_last_year() -> None:
         )
     )
 
-    result = prepay(schedule, date(2027, 11, 20), 20_000_000)
+    result = simulate(schedule, [_request(date(2027, 11, 20), 20_000_000)])
 
-    assert result.penalty_cents == min(100_000, result.interest_saved_cents)
-    assert result.penalty_cents > 0
+    [applied] = result.applied
+    assert applied.penalty_cents == 100_000
 
 
 def test_full_repayment_ends_the_loan() -> None:
-    from money_tracker_backend.loans import prepay
+    from money_tracker_backend.loans import simulate
 
     schedule = Schedule(_loan())
     today = date(2026, 12, 18)
 
-    result = prepay(schedule, today, schedule.balance_on(today))
+    result = simulate(schedule, [_request(today, schedule.balance_on(today))])
 
-    assert result.new_end_on is None
-    assert result.balance_after_cents == 0
-    assert result.months_saved == len(schedule.installments) - schedule.paid_count(
-        today
-    )
+    assert result.applied[0].balance_after_cents == 0
+    assert result.applied[0].remaining_months == 0
+    assert result.end_on == date(2026, 12, 15)
 
 
-def test_prepayment_beyond_the_balance_is_refused() -> None:
+def test_invalid_repayments_are_refused() -> None:
     import pytest
 
-    from money_tracker_backend.loans import prepay
+    from money_tracker_backend.loans import simulate
+
+    schedule = Schedule(_loan())
 
     with pytest.raises(ValueError):
-        prepay(Schedule(_loan()), date(2026, 12, 18), 99_999_999)
+        simulate(schedule, [_request(date(2026, 12, 18), 99_999_999)])
+    with pytest.raises(ValueError):
+        simulate(schedule, [_request(date(2026, 1, 1), 1_000)])
+    with pytest.raises(ValueError):
+        simulate(schedule, [_request(date(2060, 1, 1), 1_000)])

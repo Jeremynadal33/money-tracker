@@ -1,8 +1,7 @@
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, status
 
 from money_tracker_backend import loans as loan_math
 from money_tracker_backend import portfolio
@@ -15,6 +14,7 @@ from money_tracker_backend.api.query import (
     ValuationQuery,
 )
 from money_tracker_backend.api.schemas import (
+    AppliedPrepaymentOut,
     ContributionOut,
     FreshnessOut,
     GroupOut,
@@ -22,7 +22,8 @@ from money_tracker_backend.api.schemas import (
     InstallmentOut,
     LoanOut,
     NextInstallmentOut,
-    PrepaymentOut,
+    SimulationIn,
+    SimulationOut,
     SummaryOut,
 )
 from money_tracker_backend.freshness import SOURCES, age, latest_valuations
@@ -197,24 +198,43 @@ def loan_schedule(
     raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
 
 
-@router.get("/loans/{key}/prepayment")
-def loan_prepayment(
-    key: str,
-    session: SessionDep,
-    amount_cents: Annotated[int, Query(gt=0)],
-    on: date | None = None,
-) -> PrepaymentOut:
-    """Simulates an early repayment of the whole loan, whatever the owner's share."""
-    day = on or date.today()
-    for view in portfolio.loan_views(session, portfolio.HOUSEHOLD, day):
-        if view.loan.loan_key == key:
-            try:
-                result = loan_math.prepay(view.schedule, day, amount_cents)
-            except ValueError as error:
-                raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
-                ) from error
-            return PrepaymentOut(
-                **result.__dict__, net_saving_cents=result.net_saving_cents
+@router.post("/loans/{key}/simulation")
+def loan_simulation(key: str, body: SimulationIn, session: SessionDep) -> SimulationOut:
+    """Replays a loan with partial repayments, whatever the owner's share."""
+    for view in portfolio.loan_views(session, portfolio.HOUSEHOLD, date.today()):
+        if view.loan.loan_key != key:
+            continue
+        try:
+            result = loan_math.simulate(
+                view.schedule,
+                [
+                    loan_math.PrepaymentRequest(p.on, p.amount_cents, p.mode)
+                    for p in body.prepayments
+                ],
             )
+        except ValueError as error:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)
+            ) from error
+        return SimulationOut(
+            applied=[
+                AppliedPrepaymentOut(
+                    on=item.request.on,
+                    amount_cents=item.request.amount_cents,
+                    mode=item.request.mode,
+                    balance_before_cents=item.balance_before_cents,
+                    balance_after_cents=item.balance_after_cents,
+                    monthly_payment_cents=item.monthly_payment_cents,
+                    remaining_months=item.remaining_months,
+                    penalty_cents=item.penalty_cents,
+                )
+                for item in result.applied
+            ],
+            original_end_on=view.schedule.end_on,
+            new_end_on=result.end_on,
+            months_saved=result.months_saved,
+            interest_saved_cents=result.interest_saved_cents,
+            penalty_cents=result.penalty_cents,
+            net_saving_cents=result.net_saving_cents,
+        )
     raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
