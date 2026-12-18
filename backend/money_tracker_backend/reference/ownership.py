@@ -6,7 +6,6 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from money_tracker_backend.models import ContractOwnership
-from money_tracker_backend.reference.periods import in_effect
 
 TOTAL = Decimal(100)
 
@@ -40,13 +39,21 @@ def _change_days(rows: list[ContractOwnership]) -> set[date]:
     return days
 
 
+def shares_in_effect(
+    rows: Iterable[ContractOwnership], day: date
+) -> list[ContractOwnership]:
+    """Owners of a contract on a day: the period started last replaces the others."""
+    started = [row for row in rows if row.effective_from <= day]
+    if not started:
+        return []
+    latest = max(row.effective_from for row in started)
+    return [
+        row
+        for row in started
+        if row.effective_from == latest
+        and (row.effective_to is None or row.effective_to >= day)
+    ]
+
+
 def _total_on(rows: list[ContractOwnership], day: date) -> Decimal:
-    by_owner: dict[int, list[ContractOwnership]] = defaultdict(list)
-    for row in rows:
-        by_owner[row.owner_id].append(row)
-    total = Decimal(0)
-    for owner_rows in by_owner.values():
-        row = in_effect(owner_rows, day)
-        if row:
-            total += row.share_percent
-    return total
+    return sum((row.share_percent for row in shares_in_effect(rows, day)), Decimal(0))

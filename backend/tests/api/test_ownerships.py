@@ -127,3 +127,14 @@ def test_generic_reference_route_no_longer_edits_ownerships(
     )
 
     assert response.status_code == 405
+
+
+def test_a_later_period_replaces_the_whole_previous_one(
+    logged_in: TestClient, db: Session
+) -> None:
+    other = _other_owner(db)
+    logged_in.post(URL, json=_body([(1, "50"), (other, "50")]))
+
+    response = logged_in.post(URL, json=_body([(1, "100")], start="2026-11-01"))
+
+    assert response.status_code == 201

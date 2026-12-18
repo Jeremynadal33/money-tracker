@@ -56,6 +56,16 @@ def test_a_gap_between_periods_is_refused() -> None:
         check_shares(rows)
 
 
+def test_a_new_period_replaces_every_owner_of_the_previous_one() -> None:
+    rows = [
+        _share(1, 50, date(2024, 1, 1)),
+        _share(2, 50, date(2024, 1, 1)),
+        _share(1, 100, date(2026, 11, 1)),
+    ]
+
+    check_shares(rows)
+
+
 def test_owner_replacing_another_keeps_the_total() -> None:
     rows = [
         _share(1, 100, date(2024, 1, 1), date(2024, 12, 31)),
