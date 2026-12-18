@@ -50,3 +50,13 @@
     padding: 6px 14px;
     font-size: 13px;
 }
+
+@media (max-width: 760px) {
+    .button {
+        min-height: 44px;
+    }
+
+    .small {
+        min-height: 36px;
+    }
+}

@@ -40,6 +40,16 @@ export function UpdateModal({ source, onClose }: { source: Source; onClose: () =
         },
     });
 
+    const canReadClipboard = typeof navigator !== "undefined" && typeof navigator.clipboard?.readText === "function";
+
+    async function pasteFromClipboard() {
+        try {
+            setText(await navigator.clipboard.readText());
+        } catch {
+            // permission refused: the user can still paste manually in the field
+        }
+    }
+
     function submit(event: FormEvent) {
         event.preventDefault();
         mutation.mutate();
@@ -72,7 +82,15 @@ export function UpdateModal({ source, onClose }: { source: Source; onClose: () =
                         value={text}
                         onChange={(event) => setText(event.target.value)}
                         placeholder='{"grandesFamilles": …}'
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
                     />
+                )}
+                {source.mode === "paste" && canReadClipboard && (
+                    <Button type="button" variant="secondary" onClick={() => void pasteFromClipboard()}>
+                        Coller depuis le presse-papiers
+                    </Button>
                 )}
                 {mutation.isError && (
                     <p role="alert" className="negative" style={{ margin: 0 }}>

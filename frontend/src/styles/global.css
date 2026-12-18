@@ -104,7 +104,7 @@ h1 {
 
 .grid2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
     gap: 24px;
 }
 
@@ -134,4 +134,74 @@ h1 {
     flex-wrap: wrap;
     gap: 12px;
     align-items: center;
+}
+
+@media (max-width: 760px) {
+    .page {
+        padding-top: 24px;
+        padding-bottom: 56px;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+
+    .grid2 {
+        grid-template-columns: 1fr;
+    }
+
+    /* 16px minimum: iOS zooms the page on focus below that, which breaks dialogs */
+    input,
+    textarea,
+    select {
+        font-size: 16px;
+    }
+
+    .table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table th,
+    .table td {
+        white-space: nowrap;
+    }
+
+    .table.cards thead {
+        display: none;
+    }
+
+    .table.cards tbody,
+    .table.cards tr,
+    .table.cards td {
+        display: block;
+    }
+
+    .table.cards tr {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .table.cards td {
+        border: 0;
+        padding: 4px 0;
+        white-space: normal;
+        text-align: left;
+    }
+
+    .table.cards td[data-label]::before {
+        content: attr(data-label);
+        display: inline-block;
+        min-width: 130px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-label);
+    }
+
+    .table.cards td.actions {
+        padding-top: 10px;
+    }
 }

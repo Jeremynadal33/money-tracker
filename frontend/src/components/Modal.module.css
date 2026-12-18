@@ -30,3 +30,18 @@
     color: var(--color-text-secondary);
     font-size: 14px;
 }
+
+@media (max-width: 760px) {
+    .modal {
+        width: calc(100% - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .content {
+        padding: 20px;
+    }
+
+    .title {
+        font-size: 26px;
+    }
+}

@@ -12,6 +12,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 760px) {
+    .value {
+        font-size: 30px;
+    }
+}
+
 .hint {
     font-size: 13px;
     color: var(--color-text-secondary);
