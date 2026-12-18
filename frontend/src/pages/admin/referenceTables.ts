@@ -62,6 +62,22 @@ export const TABLES: TableSpec[] = [
         ],
     },
     {
+        name: "loans",
+        label: "Crédits",
+        help: "Le capital restant dû est calculé : la 1re échéance tombe un mois après le déblocage, la dernière solde le prêt. Pour partager un crédit entre titulaires, ajouter une quote-part sur le crédit (onglet Quotes-parts).",
+        fields: [
+            { name: "loan_key", label: "Identifiant", type: "text" },
+            { name: "label", label: "Libellé", type: "text" },
+            { name: "lender", label: "Prêteur", type: "text" },
+            { name: "effective_from", label: "Déblocage des fonds", type: "date" },
+            { name: "principal_cents", label: "Capital emprunté (€)", type: "euros" },
+            { name: "annual_rate_percent", label: "Taux annuel (%)", type: "decimal" },
+            { name: "term_months", label: "Durée (mois)", type: "int" },
+            { name: "monthly_payment_cents", label: "Échéance hors assurance (€)", type: "euros" },
+            { name: "insurance_monthly_cents", label: "Assurance mensuelle (€)", type: "euros" },
+        ],
+    },
+    {
         name: "ownerships",
         label: "Quotes-parts",
         help: "Un contrat sans quote-part appartient à 100 % au titulaire par défaut. Les parts des titulaires d'un contrat totalisent toujours 100 %.",

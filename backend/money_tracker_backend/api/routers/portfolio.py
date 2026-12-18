@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 
 from money_tracker_backend import portfolio
 from money_tracker_backend.api.dependencies import Authenticated, SessionDep
@@ -17,6 +17,9 @@ from money_tracker_backend.api.schemas import (
     FreshnessOut,
     GroupOut,
     HistoryPointOut,
+    InstallmentOut,
+    LoanOut,
+    NextInstallmentOut,
     SummaryOut,
 )
 from money_tracker_backend.freshness import SOURCES, age, latest_valuations
@@ -56,6 +59,7 @@ def summary(
     known = [view for view in views if view.invested_cents is not None]
     valuations = latest_valuations(session)
     today = date.today()
+    liabilities = portfolio.liabilities(portfolio.loan_views(session, owner, today))
     freshness = []
     for spec in SOURCES.values():
         age_days, stale = age(spec, valuations.get(spec.name), today)
@@ -72,6 +76,8 @@ def summary(
     return SummaryOut(
         valued_on=max((view.contract.valued_on for view in views), default=None),
         total_cents=total.value_cents,
+        liabilities_cents=liabilities,
+        net_cents=total.value_cents - liabilities,
         invested_cents=sum(view.invested_cents for view in known),
         gain_cents=sum(view.value_cents - view.invested_cents for view in known),
         rate_percent=total.rate_percent,
@@ -113,3 +119,76 @@ def contributions(
         ContributionOut(**bucket)
         for bucket in portfolio.contributions(session, owner, period, group_by)
     ]
+
+
+def _loan_out(view: portfolio.LoanView) -> LoanOut:
+    loan, schedule = view.loan, view.schedule
+    nxt = view.next_installment
+    return LoanOut(
+        key=loan.loan_key,
+        label=loan.label,
+        lender=loan.lender,
+        funded_on=loan.effective_from,
+        end_on=schedule.end_on,
+        principal_cents=portfolio.scaled(loan.principal_cents, view.share),
+        annual_rate_percent=loan.annual_rate_percent,
+        term_months=loan.term_months,
+        monthly_payment_cents=portfolio.scaled(loan.monthly_payment_cents, view.share),
+        insurance_monthly_cents=portfolio.scaled(
+            loan.insurance_monthly_cents, view.share
+        ),
+        share_percent=view.share * 100,
+        outstanding_cents=view.outstanding_cents,
+        repaid_percent=(
+            (
+                Decimal(loan.principal_cents - schedule.balance_on(date.today()))
+                * 100
+                / loan.principal_cents
+            ).quantize(Decimal("0.1"))
+        ),
+        remaining_interest_cents=view.remaining_interest_cents,
+        total_interest_cents=portfolio.scaled(
+            schedule.total_interest_cents, view.share
+        ),
+        payments_made=schedule.paid_count(date.today()),
+        next_installment=(
+            None
+            if nxt is None
+            else NextInstallmentOut(
+                number=nxt.number,
+                due_on=nxt.due_on,
+                payment_cents=portfolio.scaled(nxt.payment_cents, view.share),
+                insurance_cents=portfolio.scaled(nxt.insurance_cents, view.share),
+            )
+        ),
+    )
+
+
+@router.get("/loans")
+def loans(
+    session: SessionDep, owner: OwnerQuery = portfolio.HOUSEHOLD
+) -> list[LoanOut]:
+    return [
+        _loan_out(view) for view in portfolio.loan_views(session, owner, date.today())
+    ]
+
+
+@router.get("/loans/{key}/schedule")
+def loan_schedule(
+    key: str, session: SessionDep, owner: OwnerQuery = portfolio.HOUSEHOLD
+) -> list[InstallmentOut]:
+    for view in portfolio.loan_views(session, owner, date.today()):
+        if view.loan.loan_key == key:
+            return [
+                InstallmentOut(
+                    number=item.number,
+                    due_on=item.due_on,
+                    payment_cents=portfolio.scaled(item.payment_cents, view.share),
+                    interest_cents=portfolio.scaled(item.interest_cents, view.share),
+                    principal_cents=portfolio.scaled(item.principal_cents, view.share),
+                    insurance_cents=portfolio.scaled(item.insurance_cents, view.share),
+                    balance_cents=portfolio.scaled(item.balance_cents, view.share),
+                )
+                for item in view.schedule.installments
+            ]
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")

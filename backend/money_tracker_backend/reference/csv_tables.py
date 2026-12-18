@@ -19,6 +19,7 @@ from money_tracker_backend.models import (
     ContractOwnership,
     Owner,
     ReferenceAssetClass,
+    ReferenceLoan,
     ReferenceSavingsRate,
     ReferenceScheduledPayment,
     ReferenceScpiPrice,
@@ -155,8 +156,27 @@ SCHEDULED_PAYMENTS = CsvTable(
     key=lambda row: row.contract_key,
 )
 
+LOANS = CsvTable(
+    name="loans",
+    model=ReferenceLoan,
+    parsers={
+        "loan_key": str,
+        "label": str,
+        "lender": str,
+        "effective_from": date.fromisoformat,
+        "effective_to": _optional_date,
+        "principal_cents": int,
+        "annual_rate_percent": Decimal,
+        "term_months": int,
+        "monthly_payment_cents": int,
+        "insurance_monthly_cents": int,
+    },
+    key=lambda row: row.loan_key,
+)
+
 ALL_TABLES = {
     **TABLES,
+    LOANS.name: LOANS,
     OWNERSHIPS.name: OWNERSHIPS,
     SCHEDULED_PAYMENTS.name: SCHEDULED_PAYMENTS,
 }

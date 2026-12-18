@@ -34,6 +34,8 @@ class FreshnessOut(BaseModel):
 class SummaryOut(BaseModel):
     valued_on: date | None
     total_cents: int
+    liabilities_cents: int
+    net_cents: int
     invested_cents: int
     gain_cents: int
     rate_percent: Decimal | None
@@ -48,6 +50,8 @@ class HistoryPointOut(BaseModel):
     day: date
     value_cents: int
     invested_cents: int
+    liabilities_cents: int
+    net_cents: int
     groups: dict[str, int]
 
 
@@ -170,3 +174,40 @@ class OwnershipIn(BaseModel):
 
 class OwnershipOut(OwnershipIn):
     id: int
+
+
+class NextInstallmentOut(BaseModel):
+    number: int
+    due_on: date
+    payment_cents: int
+    insurance_cents: int
+
+
+class LoanOut(BaseModel):
+    key: str
+    label: str
+    lender: str
+    funded_on: date
+    end_on: date
+    principal_cents: int
+    annual_rate_percent: Decimal
+    term_months: int
+    monthly_payment_cents: int
+    insurance_monthly_cents: int
+    share_percent: Decimal
+    outstanding_cents: int
+    repaid_percent: Decimal
+    remaining_interest_cents: int
+    total_interest_cents: int
+    payments_made: int
+    next_installment: NextInstallmentOut | None
+
+
+class InstallmentOut(BaseModel):
+    number: int
+    due_on: date
+    payment_cents: int
+    interest_cents: int
+    principal_cents: int
+    insurance_cents: int
+    balance_cents: int

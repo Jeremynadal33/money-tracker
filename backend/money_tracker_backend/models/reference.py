@@ -72,6 +72,29 @@ class ReferenceScpiPrice(DatedPeriod, table=True):
     ingested_at: datetime = Field(default_factory=utc_now)
 
 
+class ReferenceLoan(DatedPeriod, table=True):
+    """Amortizing loan entered by hand; effective_from is the day the funds were released.
+
+    The first installment falls one month later. The last one is not stored: it
+    absorbs the rounding so that the balance ends at zero.
+    """
+
+    __tablename__ = "reference_loan"
+    __table_args__ = (UniqueConstraint("loan_key", "effective_from"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    loan_key: str = Field(index=True)
+    label: str
+    lender: str
+    principal_cents: int
+    annual_rate_percent: Decimal = Field(max_digits=6, decimal_places=3)
+    term_months: int = Field(ge=1)
+    monthly_payment_cents: int
+    # Premium paid on top of the installment; it does not reduce the balance
+    insurance_monthly_cents: int = 0
+    ingested_at: datetime = Field(default_factory=utc_now)
+
+
 class Owner(SQLModel, table=True):
     """Holder of contracts. Contracts without ownership belong to the default owner."""
 

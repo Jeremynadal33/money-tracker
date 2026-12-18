@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from sqlmodel import Session, select
 
+from money_tracker_backend.loans import Installment, Schedule
 from money_tracker_backend.models import (
     ContractOwnership,
     FlowKind,
@@ -21,6 +22,7 @@ from money_tracker_backend.models import (
     GoldDailyValue,
     GoldHolding,
     Owner,
+    ReferenceLoan,
     ReturnMethod,
     Valuation,
 )
@@ -122,6 +124,58 @@ def contract_views(
     return views
 
 
+@dataclass
+class LoanView:
+    loan: ReferenceLoan
+    schedule: Schedule
+    share: Decimal
+    outstanding_cents: int
+    remaining_interest_cents: int
+    next_installment: Installment | None
+
+
+def loan_key(loan: ReferenceLoan) -> str:
+    return f"loan:{loan.loan_key}"
+
+
+def _loan_schedules(session: Session) -> list[Schedule]:
+    return [
+        Schedule(loan)
+        for loan in session.exec(
+            select(ReferenceLoan).order_by(
+                ReferenceLoan.loan_key, ReferenceLoan.effective_from
+            )
+        )
+    ]
+
+
+def loan_views(session: Session, owner: str, today: date) -> list[LoanView]:
+    """Loans of an owner, already released on the given day."""
+    ownership = Ownership(session, owner)
+    views = []
+    for schedule in _loan_schedules(session):
+        share = ownership.share(loan_key(schedule.loan), today)
+        if share == 0 or schedule.loan.effective_from > today:
+            continue
+        views.append(
+            LoanView(
+                loan=schedule.loan,
+                schedule=schedule,
+                share=share,
+                outstanding_cents=scaled(schedule.balance_on(today), share),
+                remaining_interest_cents=scaled(
+                    schedule.remaining_interest_cents(today), share
+                ),
+                next_installment=schedule.next_installment(today),
+            )
+        )
+    return views
+
+
+def liabilities(views: list[LoanView]) -> int:
+    return sum(view.outstanding_cents for view in views)
+
+
 def holding_value(holding: GoldHolding, valuation: Valuation) -> int:
     if valuation == Valuation.PURCHASE:
         return holding.purchase_value_cents
@@ -197,6 +251,7 @@ def history(
     """Daily total, split by provider or envelope when asked, with the invested sum."""
     ownership = Ownership(session, owner)
     contracts = {c.key: c for c in session.exec(select(GoldContract))}
+    schedules = _loan_schedules(session)
     days: dict[date, dict] = {}
     for row in session.exec(select(GoldDailyValue).order_by(GoldDailyValue.day)):
         share = ownership.share(row.contract_key, row.day)
@@ -217,6 +272,14 @@ def history(
         if group_by:
             key = str(getattr(contracts[row.contract_key], group_by))
             point["groups"][key] = point["groups"].get(key, 0) + scaled(value, share)
+    for day, point in days.items():
+        point["liabilities_cents"] = sum(
+            scaled(
+                schedule.balance_on(day), ownership.share(loan_key(schedule.loan), day)
+            )
+            for schedule in schedules
+        )
+        point["net_cents"] = point["value_cents"] - point["liabilities_cents"]
     return list(days.values())
 
 
